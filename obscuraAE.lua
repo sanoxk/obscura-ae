@@ -1,6 +1,11 @@
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
 local player = Players.LocalPlayer
+local camera = Workspace.CurrentCamera
 
 local LIB_URL = "https://raw.githubusercontent.com/obscuravs/Window/refs/heads/main/obscura.lua"
 local LOGO_URL = "https://raw.githubusercontent.com/obscuravs/Window/refs/heads/main/logo.png"
@@ -63,7 +68,6 @@ Profile:Label({ Title = "Executor", Value = executor })
 local localTime = Profile:Label({ Title = "Local Time", Value = os.date("%I:%M:%S %p") })
 
 Profile:Section({ Title = "Discord", Icon = "message-circle" })
-
 Profile:Image({ Image = DISCORD_IMAGE, AspectRatio = 3 })
 
 for _, object in ipairs(Profile.scroll:GetDescendants()) do
@@ -142,10 +146,6 @@ end
 developer(0, "7.dui", "Developer Obscura ae", "https://raw.githubusercontent.com/obscuravs/Window/refs/heads/main/fondo.png")
 developer(0.5, "sanoxx", "Fundador de obscura ae", "https://raw.githubusercontent.com/obscuravs/Window/refs/heads/main/Fondo2.png")
 
-
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-
 local Cheats = Window:Tab({ Title = "Cheats", Icon = "shield" })
 local PlayerTab = Cheats:SubTab("Player")
 
@@ -214,7 +214,6 @@ end)
 
 PlayerTab:Toggle({
 	Title = "Infinite Jump",
-	Desc = "Mantiene el impulso vertical al solicitar saltos.",
 	Value = false,
 	Callback = setInfiniteJump,
 })
@@ -275,15 +274,547 @@ end)
 
 PlayerTab:Toggle({
 	Title = "Noclip",
-	Desc = "Desactiva las colisiones del personaje mientras está activo.",
 	Value = false,
 	Callback = setNoclip,
 })
 
-
 local Aims = Window:Tab({ Title = "Aims", Icon = "crosshair" })
-local AimVisual = Aims:SubTab("Visual")
 
+local autoShootEnabled = false
+local autoShootAgresivo = false
+local silentAimManual = false
+local silentAimFov = false
+local triggerEnabled = false
+local teamCheck = true
+local wallCheck = true
+local targetPartName = "Cabeza"
+local fovRadius = 180
+local fovVisible = false
+local triggerDelay = 0.12
+
+local aimTargets = { Auto = nil, Silent = nil, Trig = nil }
+local autoFireUntil = 0
+local trigUntil = 0
+local autoWorkerRunning = false
+local silentWorkerRunning = false
+local triggerWorkerRunning = false
+
+local function esCuchillo(tool)
+	if not tool or not tool:IsA("Tool") then return false end
+	if tool:FindFirstChild("Slash") or tool:FindFirstChild("SlashStart") then return true end
+	local n = string.lower(tool.Name)
+	return n:find("knife", 1, true) or n:find("cuchillo", 1, true) or n:find("dagger", 1, true)
+end
+
+local function esPistola(tool)
+	if not tool or not tool:IsA("Tool") then return false end
+	local beam = tool:FindFirstChild("showBeam")
+	if beam and beam:IsA("RemoteEvent") then return true end
+	if tool:FindFirstChild("fire") or tool:FindFirstChild("Fire") then return true end
+	local n = string.lower(tool.Name)
+	return n:find("gun", 1, true) or n:find("pistol", 1, true) or n:find("rifle", 1, true)
+		or n:find("revolver", 1, true) or n:find("arma", 1, true)
+end
+
+local function obtenerArma()
+	local char = player.Character
+	if char then
+		for _, t in ipairs(char:GetChildren()) do
+			if esPistola(t) then return t end
+		end
+	end
+	local bp = player:FindFirstChildOfClass("Backpack")
+	if bp then
+		for _, t in ipairs(bp:GetChildren()) do
+			if esPistola(t) then return t end
+		end
+	end
+	return nil
+end
+
+local function estaRecargando(arma)
+	if not arma then return false end
+	for _, name in ipairs({ "Reloading", "IsReloading", "reloading", "isReloading", "Reload" }) do
+		local v = arma:GetAttribute(name)
+		if v == true or v == "true" then return true end
+	end
+	for _, child in ipairs(arma:GetChildren()) do
+		if child:IsA("BoolValue") and child.Value and string.find(string.lower(child.Name), "reload") then
+			return true
+		end
+	end
+	return false
+end
+
+local function estaEnLobby()
+	local team = player.Team
+	if team then
+		local n = string.lower(team.Name)
+		if n:find("lobby") or n:find("spectat") or n:find("menu") or n:find("dead") then
+			return true
+		end
+	end
+	local char = player.Character
+	if char and char:FindFirstChildOfClass("ForceField") then
+		return true
+	end
+	return false
+end
+
+local function isEnemy(other)
+	if not other or other == player or not other.Parent then return false end
+	local char = other.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then return false end
+	if teamCheck and other.Team and player.Team and other.Team == player.Team then
+		return false
+	end
+	if char:FindFirstChildOfClass("ForceField") then return false end
+	return true
+end
+
+local function getTargetParts(character)
+	if not character then return {} end
+	if targetPartName == "Cabeza" then
+		local h = character:FindFirstChild("Head")
+		return h and { h } or {}
+	elseif targetPartName == "Torso" then
+		local list = {}
+		for _, n in ipairs({ "UpperTorso", "Torso", "HumanoidRootPart" }) do
+			local p = character:FindFirstChild(n)
+			if p then list[#list + 1] = p end
+		end
+		return list
+	else
+		local list = {}
+		for _, n in ipairs({ "Head", "UpperTorso", "Torso", "HumanoidRootPart", "LowerTorso" }) do
+			local p = character:FindFirstChild(n)
+			if p then list[#list + 1] = p end
+		end
+		return list
+	end
+end
+
+local function posEstable(part)
+	if not part or not part.Parent then return nil end
+	local ok, pos = pcall(function()
+		return part.Position
+	end)
+	return ok and pos or nil
+end
+
+local function validTarget(part)
+	if not part or not part.Parent then return false end
+	local model = part:FindFirstAncestorOfClass("Model")
+	if not model then return false end
+	local pl = Players:GetPlayerFromCharacter(model)
+	return pl ~= nil and isEnemy(pl)
+end
+
+local function setAimTarget(source, target)
+	aimTargets[source] = validTarget(target) and target or nil
+end
+
+local function aimActive()
+	return autoShootEnabled or autoShootAgresivo or silentAimManual or silentAimFov or triggerEnabled
+end
+
+local function selectedAimTarget()
+	local now = os.clock()
+	if triggerEnabled and now <= trigUntil and validTarget(aimTargets.Trig) then
+		return aimTargets.Trig
+	end
+	if (autoShootEnabled or autoShootAgresivo) and now <= autoFireUntil and validTarget(aimTargets.Auto) then
+		return aimTargets.Auto
+	end
+	if (silentAimManual or silentAimFov) and validTarget(aimTargets.Silent) then
+		return aimTargets.Silent
+	end
+	if (autoShootEnabled or autoShootAgresivo) and validTarget(aimTargets.Auto) then
+		return aimTargets.Auto
+	end
+	return nil
+end
+
+local hooks = {
+	Enabled = false,
+	Metatable = nil,
+	IndexHook = nil,
+	NamecallHook = nil,
+	OriginalIndex = nil,
+	OriginalNamecall = nil,
+	ResolvingRay = false,
+}
+
+local function getAimPoint()
+	if not hooks.Enabled or not aimActive() or estaEnLobby() then
+		return nil
+	end
+	local char = player.Character
+	if not char then return nil end
+	local equipped = char:FindFirstChildOfClass("Tool")
+	if not (esPistola(equipped) or (autoShootAgresivo and equipped and not esCuchillo(equipped))) then
+		return nil
+	end
+	local target = selectedAimTarget()
+	if not target then return nil end
+	return posEstable(target), target
+end
+
+local function screenDistToCenter(worldPos)
+	local cam = Workspace.CurrentCamera
+	if not cam then return math.huge end
+	local screen, onScreen = cam:WorldToViewportPoint(worldPos)
+	if not onScreen or screen.Z <= 0 then return math.huge end
+	local center = cam.ViewportSize / 2
+	local dx, dy = screen.X - center.X, screen.Y - center.Y
+	return math.sqrt(dx * dx + dy * dy)
+end
+
+local function inFov(worldPos)
+	return screenDistToCenter(worldPos) <= fovRadius
+end
+
+local function canSee(fromPos, toPart)
+	if not wallCheck then return true end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local filter = { player.Character }
+	local model = toPart:FindFirstAncestorOfClass("Model")
+	if model then filter[#filter + 1] = model end
+	params.FilterDescendantsInstances = filter
+	local dir = toPart.Position - fromPos
+	local result = Workspace:Raycast(fromPos, dir, params)
+	if not result then return true end
+	return result.Instance:IsDescendantOf(model)
+end
+
+local function likelyWeaponOrigin(origin)
+	if typeof(origin) ~= "Vector3" then return false end
+	local cam = Workspace.CurrentCamera
+	if cam and (origin - cam.CFrame.Position).Magnitude <= 3 then return true end
+	local char = player.Character
+	if not char then return false end
+	local tool = char:FindFirstChildOfClass("Tool")
+	local handle = tool and tool:FindFirstChild("Handle")
+	if handle and handle:IsA("BasePart") and (origin - handle.Position).Magnitude <= 18 then
+		return true
+	end
+	local head = char:FindFirstChild("Head")
+	return head ~= nil and (origin - head.Position).Magnitude <= 8
+end
+
+local function restoreHooks()
+	local mt = hooks.Metatable
+	if not mt then
+		hooks.Enabled = false
+		return
+	end
+	pcall(function()
+		local wasReadonly = false
+		pcall(function()
+			wasReadonly = isreadonly and isreadonly(mt)
+		end)
+		pcall(setreadonly, mt, false)
+		if hooks.IndexHook and mt.__index == hooks.IndexHook then
+			mt.__index = hooks.OriginalIndex
+		end
+		if hooks.NamecallHook and mt.__namecall == hooks.NamecallHook then
+			mt.__namecall = hooks.OriginalNamecall
+		end
+		pcall(setreadonly, mt, wasReadonly)
+	end)
+	hooks.Enabled = false
+	hooks.IndexHook = nil
+	hooks.NamecallHook = nil
+	hooks.Metatable = nil
+end
+
+local function installHooks()
+	if hooks.Enabled then return true end
+	local okMt, mt = pcall(getrawmetatable, game)
+	if not okMt or type(mt) ~= "table" then return false end
+
+	local originalIndex, originalNamecall = mt.__index, mt.__namecall
+	local wasReadonly = false
+	pcall(function()
+		wasReadonly = isreadonly and isreadonly(mt)
+	end)
+
+	local function indexHook(self, key)
+		if hooks.ResolvingRay then
+			return originalIndex(self, key)
+		end
+		if key == "Hit" or key == "Target" then
+			local point, target = nil, nil
+			local ok, p, t = pcall(getAimPoint)
+			if ok then point, target = p, t end
+			if point then
+				if key == "Hit" then
+					return CFrame.new(point)
+				end
+				if key == "Target" and target then
+					return target
+				end
+			end
+		end
+		return originalIndex(self, key)
+	end
+
+	local namecallHook
+	if type(originalNamecall) == "function" and type(getnamecallmethod) == "function" then
+		namecallHook = function(self, ...)
+			if hooks.ResolvingRay then
+				return originalNamecall(self, ...)
+			end
+			local method = getnamecallmethod()
+
+			if method == "Raycast" or method == "FindPartOnRay" or method == "FindPartOnRayWithIgnoreList"
+				or method == "FindPartOnRayWithWhitelist" then
+				local args = table.pack(...)
+				local origin, length
+				if method == "Raycast" then
+					if typeof(args[1]) == "Vector3" and typeof(args[2]) == "Vector3" then
+						origin, length = args[1], args[2].Magnitude
+					end
+				elseif typeof(args[1]) == "Ray" then
+					origin, length = args[1].Origin, args[1].Direction.Magnitude
+				end
+				if origin and length and length >= 40 and likelyWeaponOrigin(origin) then
+					hooks.ResolvingRay = true
+					local ok, point = pcall(getAimPoint)
+					hooks.ResolvingRay = false
+					if ok and point then
+						local toward = point - origin
+						if toward.Magnitude > 0.001 then
+							if method == "Raycast" then
+								args[2] = toward.Unit * length
+							else
+								args[1] = Ray.new(origin, toward.Unit * length)
+							end
+						end
+					end
+				end
+				return originalNamecall(self, table.unpack(args, 1, args.n))
+			end
+			return originalNamecall(self, ...)
+		end
+	end
+
+	if not pcall(setreadonly, mt, false) then return false end
+	local installed = pcall(function()
+		mt.__index = indexHook
+		if namecallHook then
+			mt.__namecall = namecallHook
+		end
+	end)
+	if not installed then
+		pcall(function()
+			if mt.__index == indexHook then mt.__index = originalIndex end
+			if namecallHook and mt.__namecall == namecallHook then mt.__namecall = originalNamecall end
+		end)
+		pcall(setreadonly, mt, wasReadonly)
+		return false
+	end
+	pcall(setreadonly, mt, wasReadonly)
+
+	hooks.Metatable = mt
+	hooks.OriginalIndex = originalIndex
+	hooks.OriginalNamecall = originalNamecall
+	hooks.IndexHook = indexHook
+	hooks.NamecallHook = namecallHook
+	hooks.Enabled = true
+	return true
+end
+
+local function updateHooks()
+	if aimActive() then
+		installHooks()
+	else
+		restoreHooks()
+		aimTargets.Auto = nil
+		aimTargets.Silent = nil
+		aimTargets.Trig = nil
+		autoFireUntil = 0
+		trigUntil = 0
+	end
+end
+
+local function pickClosestPart(useFov, preferScreen)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local head = char and char:FindFirstChild("Head")
+	if not root then return nil end
+	local origin = head and head.Position or root.Position
+
+	local bestPart, bestScore = nil, math.huge
+	for _, other in ipairs(Players:GetPlayers()) do
+		if isEnemy(other) then
+			local ech = other.Character
+			if ech then
+				for _, part in ipairs(getTargetParts(ech)) do
+					if part:IsA("BasePart") then
+						local pos = part.Position
+						if (not useFov or inFov(pos)) and canSee(origin, part) then
+							local score
+							if preferScreen then
+								score = screenDistToCenter(pos)
+							else
+								score = (pos - origin).Magnitude
+							end
+							if score < bestScore then
+								bestScore = score
+								bestPart = part
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	return bestPart
+end
+
+local function startAutoShootWorker()
+	if autoWorkerRunning or not (autoShootEnabled or autoShootAgresivo) then return end
+	autoWorkerRunning = true
+	task.spawn(function()
+		while autoShootEnabled or autoShootAgresivo do
+			task.wait(0.03)
+			if not (autoShootEnabled or autoShootAgresivo) then break end
+			if not hooks.Enabled or estaEnLobby() then
+				setAimTarget("Auto", nil)
+				continue
+			end
+			local char = player.Character
+			if not char or not char:FindFirstChild("HumanoidRootPart") then
+				setAimTarget("Auto", nil)
+				continue
+			end
+			local arma = char:FindFirstChildOfClass("Tool")
+			if not arma or not arma:FindFirstChild("Handle") then
+				setAimTarget("Auto", nil)
+				continue
+			end
+			if autoShootAgresivo then
+				if esCuchillo(arma) then
+					setAimTarget("Auto", nil)
+					continue
+				end
+			elseif not esPistola(arma) then
+				setAimTarget("Auto", nil)
+				continue
+			end
+			if estaRecargando(arma) then
+				setAimTarget("Auto", nil)
+				continue
+			end
+
+			local part = pickClosestPart(false, false)
+			if part then
+				autoFireUntil = os.clock() + 0.35
+				setAimTarget("Auto", part)
+				pcall(function()
+					arma:Activate()
+					task.delay(0.05, function()
+						if arma.Parent == char then
+							arma:Deactivate()
+						end
+					end)
+				end)
+				task.wait(0.08)
+			else
+				setAimTarget("Auto", nil)
+			end
+		end
+		setAimTarget("Auto", nil)
+		autoWorkerRunning = false
+	end)
+end
+
+local function startSilentAimWorker()
+	if silentWorkerRunning or not (silentAimManual or silentAimFov) then return end
+	silentWorkerRunning = true
+	task.spawn(function()
+		while silentAimManual or silentAimFov do
+			task.wait(0.02)
+			if not (silentAimManual or silentAimFov) then break end
+			if not hooks.Enabled or estaEnLobby() then
+				setAimTarget("Silent", nil)
+				continue
+			end
+			local useFov = silentAimFov and not silentAimManual
+			local part = pickClosestPart(useFov or silentAimFov, silentAimFov)
+
+			if silentAimManual and not silentAimFov then
+				part = pickClosestPart(false, false)
+			elseif silentAimFov then
+				part = pickClosestPart(true, true)
+			end
+			if part then
+				setAimTarget("Silent", part)
+			else
+				setAimTarget("Silent", nil)
+			end
+		end
+		setAimTarget("Silent", nil)
+		silentWorkerRunning = false
+	end)
+end
+
+local function startTriggerWorker()
+	if triggerWorkerRunning or not triggerEnabled then return end
+	triggerWorkerRunning = true
+	task.spawn(function()
+		while triggerEnabled do
+			task.wait(triggerDelay)
+			if not triggerEnabled then break end
+			if not hooks.Enabled or estaEnLobby() then
+				setAimTarget("Trig", nil)
+				continue
+			end
+			local char = player.Character
+			local arma = char and char:FindFirstChildOfClass("Tool")
+			if not arma or not esPistola(arma) or estaRecargando(arma) then
+				setAimTarget("Trig", nil)
+				continue
+			end
+
+			local part = pickClosestPart(true, true)
+			if part and screenDistToCenter(part.Position) <= math.min(fovRadius, 40) then
+				trigUntil = os.clock() + 0.3
+				setAimTarget("Trig", part)
+				pcall(function()
+					arma:Activate()
+					task.delay(0.04, function()
+						if arma.Parent == char then
+							arma:Deactivate()
+						end
+					end)
+				end)
+			else
+				setAimTarget("Trig", nil)
+			end
+		end
+		setAimTarget("Trig", nil)
+		triggerWorkerRunning = false
+	end)
+end
+
+local function refreshWorkers()
+	updateHooks()
+	if autoShootEnabled or autoShootAgresivo then
+		startAutoShootWorker()
+	end
+	if silentAimManual or silentAimFov then
+		startSilentAimWorker()
+	end
+	if triggerEnabled then
+		startTriggerWorker()
+	end
+end
+
+local AimVisual = Aims:SubTab("Visual")
 AimVisual:Section({ Title = "FOV Display", Icon = "circle-dot" })
 
 local aimGui = Instance.new("ScreenGui")
@@ -297,14 +828,12 @@ local fovCircle = Instance.new("Frame")
 fovCircle.Name = "FOVCircle"
 fovCircle.AnchorPoint = Vector2.new(0.5, 0.5)
 fovCircle.Position = UDim2.fromScale(0.5, 0.5)
-fovCircle.Size = UDim2.fromOffset(180, 180)
+fovCircle.Size = UDim2.fromOffset(fovRadius * 2, fovRadius * 2)
 fovCircle.BackgroundTransparency = 1
 fovCircle.Visible = false
 fovCircle.Parent = aimGui
 
-local fovCorner = Instance.new("UICorner")
-fovCorner.CornerRadius = UDim.new(1, 0)
-fovCorner.Parent = fovCircle
+Instance.new("UICorner", fovCircle).CornerRadius = UDim.new(1, 0)
 
 local fovStroke = Instance.new("UIStroke")
 fovStroke.Thickness = 1.5
@@ -312,32 +841,170 @@ fovStroke.Color = Color3.fromRGB(190, 190, 195)
 fovStroke.Transparency = 0.15
 fovStroke.Parent = fovCircle
 
-local fovSize = 180
-
 AimVisual:Toggle({
 	Title = "Mostrar círculo FOV",
-	Desc = "Muestra un aro visual centrado en la pantalla. No modifica el apuntado.",
 	Value = false,
 	Callback = function(enabled)
-		fovCircle.Visible = enabled == true
+		fovVisible = enabled == true
+		fovCircle.Visible = fovVisible
 	end,
 })
 
 AimVisual:Slider({
-	Title = "Tamaño del círculo",
-	Min = 60,
-	Max = 500,
-	Value = fovSize,
+	Title = "Tamaño del círculo (radio)",
+	Min = 40,
+	Max = 400,
+	Value = fovRadius,
 	Callback = function(value)
-		fovSize = math.clamp(tonumber(value) or 180, 60, 500)
-		fovCircle.Size = UDim2.fromOffset(fovSize, fovSize)
+		fovRadius = math.clamp(tonumber(value) or 180, 40, 400)
+		fovCircle.Size = UDim2.fromOffset(fovRadius * 2, fovRadius * 2)
+	end,
+})
+
+local AimCombat = Aims:SubTab("Combat")
+
+AimCombat:Section({ Title = "General", Icon = "settings" })
+
+AimCombat:Toggle({
+	Title = "Team Check",
+	Value = true,
+	Callback = function(v)
+		teamCheck = v == true
+	end,
+})
+
+AimCombat:Toggle({
+	Title = "Wall Check",
+	Value = true,
+	Callback = function(v)
+		wallCheck = v == true
+	end,
+})
+
+AimCombat:Section({ Title = "Zona de impacto", Icon = "target" })
+
+local zonaLabel = AimCombat:Label({ Title = "Parte actual", Value = targetPartName })
+
+local function setZona(name)
+	targetPartName = name
+	pcall(function()
+		zonaLabel:Set(name)
+	end)
+end
+
+AimCombat:Button({
+	Title = "Cabeza",
+	Text = "Usar",
+	Callback = function()
+		setZona("Cabeza")
+		Window:Notify({ Title = "Zona", Content = "Cabeza", Type = "success", Duration = 2 })
+	end,
+})
+AimCombat:Button({
+	Title = "Torso",
+	Text = "Usar",
+	Callback = function()
+		setZona("Torso")
+		Window:Notify({ Title = "Zona", Content = "Torso", Type = "success", Duration = 2 })
+	end,
+})
+AimCombat:Button({
+	Title = "Cuerpo Completo",
+	Text = "Usar",
+	Callback = function()
+		setZona("Cuerpo Completo")
+		Window:Notify({ Title = "Zona", Content = "Cuerpo Completo", Type = "success", Duration = 2 })
+	end,
+})
+
+AimCombat:Section({ Title = "Auto Shoot", Icon = "crosshair" })
+
+AimCombat:Toggle({
+	Title = "Auto Shoot (preciso)",
+	Value = false,
+	Callback = function(v)
+		autoShootEnabled = v == true
+		if not autoShootEnabled and not autoShootAgresivo then
+			setAimTarget("Auto", nil)
+		end
+		refreshWorkers()
+	end,
+})
+
+AimCombat:Toggle({
+	Title = "Auto Shoot (agresivo)",
+	Value = false,
+	Callback = function(v)
+		autoShootAgresivo = v == true
+		if not autoShootEnabled and not autoShootAgresivo then
+			setAimTarget("Auto", nil)
+		end
+		refreshWorkers()
+	end,
+})
+
+AimCombat:Section({ Title = "Silent Aim", Icon = "focus" })
+
+AimCombat:Toggle({
+	Title = "Silent Aim (siempre)",
+	Value = false,
+	Callback = function(v)
+		silentAimManual = v == true
+		if not silentAimManual and not silentAimFov then
+			setAimTarget("Silent", nil)
+		end
+		refreshWorkers()
+	end,
+})
+
+AimCombat:Toggle({
+	Title = "Silent Aim (por FOV)",
+	Value = false,
+	Callback = function(v)
+		silentAimFov = v == true
+		if not silentAimManual and not silentAimFov then
+			setAimTarget("Silent", nil)
+		end
+		refreshWorkers()
+	end,
+})
+
+AimCombat:Section({ Title = "Triggerbot", Icon = "zap" })
+
+AimCombat:Toggle({
+	Title = "Triggerbot",
+	Value = false,
+	Callback = function(v)
+		triggerEnabled = v == true
+		if not triggerEnabled then
+			setAimTarget("Trig", nil)
+		end
+		refreshWorkers()
+	end,
+})
+
+AimCombat:Slider({
+	Title = "Delay Triggerbot (s)",
+	Min = 0.05,
+	Max = 0.4,
+	Value = triggerDelay,
+	Callback = function(value)
+		triggerDelay = math.clamp(tonumber(value) or 0.12, 0.05, 0.4)
 	end,
 })
 
 Window:OnDestroy(function()
+	autoShootEnabled = false
+	autoShootAgresivo = false
+	silentAimManual = false
+	silentAimFov = false
+	triggerEnabled = false
+	restoreHooks()
 	if aimGui then
 		aimGui:Destroy()
 	end
+	stopInfiniteJump()
+	restoreCollisions()
 end)
 
 task.spawn(function()
