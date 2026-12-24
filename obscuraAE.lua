@@ -281,7 +281,7 @@ PlayerTab:Toggle({
 local Aims = Window:Tab({ Title = "Aims", Icon = "crosshair" })
 
 local autoShootEnabled = false
-local autoShootAgresivo = false
+local autoShootTotal = false
 local silentAimManual = false
 local silentAimFov = false
 local triggerEnabled = false
@@ -416,7 +416,7 @@ local function setAimTarget(source, target)
 end
 
 local function aimActive()
-	return autoShootEnabled or autoShootAgresivo or silentAimManual or silentAimFov or triggerEnabled
+	return autoShootEnabled or autoShootTotal or silentAimManual or silentAimFov or triggerEnabled
 end
 
 local function selectedAimTarget()
@@ -424,13 +424,13 @@ local function selectedAimTarget()
 	if triggerEnabled and now <= trigUntil and validTarget(aimTargets.Trig) then
 		return aimTargets.Trig
 	end
-	if (autoShootEnabled or autoShootAgresivo) and now <= autoFireUntil and validTarget(aimTargets.Auto) then
+	if (autoShootEnabled or autoShootTotal) and now <= autoFireUntil and validTarget(aimTargets.Auto) then
 		return aimTargets.Auto
 	end
 	if (silentAimManual or silentAimFov) and validTarget(aimTargets.Silent) then
 		return aimTargets.Silent
 	end
-	if (autoShootEnabled or autoShootAgresivo) and validTarget(aimTargets.Auto) then
+	if (autoShootEnabled or autoShootTotal) and validTarget(aimTargets.Auto) then
 		return aimTargets.Auto
 	end
 	return nil
@@ -453,7 +453,7 @@ local function getAimPoint()
 	local char = player.Character
 	if not char then return nil end
 	local equipped = char:FindFirstChildOfClass("Tool")
-	if not (esPistola(equipped) or (autoShootAgresivo and equipped and not esCuchillo(equipped))) then
+	if not (esPistola(equipped) or (autoShootTotal and equipped and not esCuchillo(equipped))) then
 		return nil
 	end
 	local target = selectedAimTarget()
@@ -676,12 +676,12 @@ local function pickClosestPart(useFov, preferScreen)
 end
 
 local function startAutoShootWorker()
-	if autoWorkerRunning or not (autoShootEnabled or autoShootAgresivo) then return end
+	if autoWorkerRunning or not (autoShootEnabled or autoShootTotal) then return end
 	autoWorkerRunning = true
 	task.spawn(function()
-		while autoShootEnabled or autoShootAgresivo do
+		while autoShootEnabled or autoShootTotal do
 			task.wait(0.03)
-			if not (autoShootEnabled or autoShootAgresivo) then break end
+			if not (autoShootEnabled or autoShootTotal) then break end
 			if not hooks.Enabled or estaEnLobby() then
 				setAimTarget("Auto", nil)
 				continue
@@ -696,7 +696,7 @@ local function startAutoShootWorker()
 				setAimTarget("Auto", nil)
 				continue
 			end
-			if autoShootAgresivo then
+			if autoShootTotal then
 				if esCuchillo(arma) then
 					setAimTarget("Auto", nil)
 					continue
@@ -803,7 +803,7 @@ end
 
 local function refreshWorkers()
 	updateHooks()
-	if autoShootEnabled or autoShootAgresivo then
+	if autoShootEnabled or autoShootTotal then
 		startAutoShootWorker()
 	end
 	if silentAimManual or silentAimFov then
@@ -814,18 +814,17 @@ local function refreshWorkers()
 	end
 end
 
-local AimVisual = Aims:SubTab("Visual")
-AimVisual:Section({ Title = "FOV Display", Icon = "circle-dot" })
+local AimCombat = Aims:SubTab("Combat")
 
 local aimGui = Instance.new("ScreenGui")
-aimGui.Name = "ObscuraAimsVisual"
+aimGui.Name = "ObscuraAimsPOV"
 aimGui.ResetOnSpawn = false
 aimGui.IgnoreGuiInset = true
 aimGui.DisplayOrder = 20
 aimGui.Parent = player:WaitForChild("PlayerGui")
 
 local fovCircle = Instance.new("Frame")
-fovCircle.Name = "FOVCircle"
+fovCircle.Name = "POVCircle"
 fovCircle.AnchorPoint = Vector2.new(0.5, 0.5)
 fovCircle.Position = UDim2.fromScale(0.5, 0.5)
 fovCircle.Size = UDim2.fromOffset(fovRadius * 2, fovRadius * 2)
@@ -840,28 +839,6 @@ fovStroke.Thickness = 1.5
 fovStroke.Color = Color3.fromRGB(190, 190, 195)
 fovStroke.Transparency = 0.15
 fovStroke.Parent = fovCircle
-
-AimVisual:Toggle({
-	Title = "Mostrar círculo FOV",
-	Value = false,
-	Callback = function(enabled)
-		fovVisible = enabled == true
-		fovCircle.Visible = fovVisible
-	end,
-})
-
-AimVisual:Slider({
-	Title = "Tamaño del círculo (radio)",
-	Min = 40,
-	Max = 400,
-	Value = fovRadius,
-	Callback = function(value)
-		fovRadius = math.clamp(tonumber(value) or 180, 40, 400)
-		fovCircle.Size = UDim2.fromOffset(fovRadius * 2, fovRadius * 2)
-	end,
-})
-
-local AimCombat = Aims:SubTab("Combat")
 
 AimCombat:Section({ Title = "General", Icon = "settings" })
 
@@ -924,7 +901,7 @@ AimCombat:Toggle({
 	Value = false,
 	Callback = function(v)
 		autoShootEnabled = v == true
-		if not autoShootEnabled and not autoShootAgresivo then
+		if not autoShootEnabled and not autoShootTotal then
 			setAimTarget("Auto", nil)
 		end
 		refreshWorkers()
@@ -932,11 +909,11 @@ AimCombat:Toggle({
 })
 
 AimCombat:Toggle({
-	Title = "Auto Shoot (agresivo)",
+	Title = "Auto Shoot (total)",
 	Value = false,
 	Callback = function(v)
-		autoShootAgresivo = v == true
-		if not autoShootEnabled and not autoShootAgresivo then
+		autoShootTotal = v == true
+		if not autoShootEnabled and not autoShootTotal then
 			setAimTarget("Auto", nil)
 		end
 		refreshWorkers()
@@ -969,6 +946,28 @@ AimCombat:Toggle({
 	end,
 })
 
+AimCombat:Section({ Title = "POV", Icon = "circle-dot" })
+
+AimCombat:Toggle({
+	Title = "Mostrar POV",
+	Value = false,
+	Callback = function(enabled)
+		fovVisible = enabled == true
+		fovCircle.Visible = fovVisible
+	end,
+})
+
+AimCombat:Slider({
+	Title = "Radio POV (pixeles)",
+	Min = 40,
+	Max = 400,
+	Value = fovRadius,
+	Callback = function(value)
+		fovRadius = math.clamp(tonumber(value) or 180, 40, 400)
+		fovCircle.Size = UDim2.fromOffset(fovRadius * 2, fovRadius * 2)
+	end,
+})
+
 AimCombat:Section({ Title = "Triggerbot", Icon = "zap" })
 
 AimCombat:Toggle({
@@ -995,7 +994,7 @@ AimCombat:Slider({
 
 Window:OnDestroy(function()
 	autoShootEnabled = false
-	autoShootAgresivo = false
+	autoShootTotal = false
 	silentAimManual = false
 	silentAimFov = false
 	triggerEnabled = false
