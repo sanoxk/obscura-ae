@@ -280,6 +280,66 @@ PlayerTab:Toggle({
 	Callback = setNoclip,
 })
 
+
+local Aims = Window:Tab({ Title = "Aims", Icon = "crosshair" })
+local AimVisual = Aims:SubTab("Visual")
+
+AimVisual:Section({ Title = "FOV Display", Icon = "circle-dot" })
+
+local aimGui = Instance.new("ScreenGui")
+aimGui.Name = "ObscuraAimsVisual"
+aimGui.ResetOnSpawn = false
+aimGui.IgnoreGuiInset = true
+aimGui.DisplayOrder = 20
+aimGui.Parent = player:WaitForChild("PlayerGui")
+
+local fovCircle = Instance.new("Frame")
+fovCircle.Name = "FOVCircle"
+fovCircle.AnchorPoint = Vector2.new(0.5, 0.5)
+fovCircle.Position = UDim2.fromScale(0.5, 0.5)
+fovCircle.Size = UDim2.fromOffset(180, 180)
+fovCircle.BackgroundTransparency = 1
+fovCircle.Visible = false
+fovCircle.Parent = aimGui
+
+local fovCorner = Instance.new("UICorner")
+fovCorner.CornerRadius = UDim.new(1, 0)
+fovCorner.Parent = fovCircle
+
+local fovStroke = Instance.new("UIStroke")
+fovStroke.Thickness = 1.5
+fovStroke.Color = Color3.fromRGB(190, 190, 195)
+fovStroke.Transparency = 0.15
+fovStroke.Parent = fovCircle
+
+local fovSize = 180
+
+AimVisual:Toggle({
+	Title = "Mostrar círculo FOV",
+	Desc = "Muestra un aro visual centrado en la pantalla. No modifica el apuntado.",
+	Value = false,
+	Callback = function(enabled)
+		fovCircle.Visible = enabled == true
+	end,
+})
+
+AimVisual:Slider({
+	Title = "Tamaño del círculo",
+	Min = 60,
+	Max = 500,
+	Value = fovSize,
+	Callback = function(value)
+		fovSize = math.clamp(tonumber(value) or 180, 60, 500)
+		fovCircle.Size = UDim2.fromOffset(fovSize, fovSize)
+	end,
+})
+
+Window:OnDestroy(function()
+	if aimGui then
+		aimGui:Destroy()
+	end
+end)
+
 task.spawn(function()
 	local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, game.PlaceId)
 	gameName:SetText(ok and info.Name or "Not available")
