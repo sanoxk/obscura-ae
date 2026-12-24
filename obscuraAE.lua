@@ -146,7 +146,7 @@ end
 developer(0, "7.dui", "Developer Obscura ae", "https://raw.githubusercontent.com/obscuravs/Window/refs/heads/main/fondo.png")
 developer(0.5, "sanoxx", "Fundador de obscura ae", "https://raw.githubusercontent.com/obscuravs/Window/refs/heads/main/Fondo2.png")
 
-local Cheats = Window:Tab({ Title = "Cheats", Icon = "shield" })
+local Cheats = Window:Tab({ Title = "Chetes", Icon = "shield" })
 local PlayerTab = Cheats:SubTab("Player")
 
 PlayerTab:Section({ Title = "Movement", Icon = "move" })
@@ -278,7 +278,7 @@ PlayerTab:Toggle({
 	Callback = setNoclip,
 })
 
-local Aims = Window:Tab({ Title = "Aims", Icon = "crosshair" })
+local Aims = Cheats
 
 local autoShootEnabled = false
 local autoShootAgresivo = false
