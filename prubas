@@ -108,7 +108,7 @@ local function clearNoclip()
 	end
 	table.clear(savedCollisions)
 end
-
+-----Termina infiniti jump y empieza no clip----
 local function applyNoclip(char)
 	if not char then return end
 	for _, d in ipairs(char:GetDescendants()) do
