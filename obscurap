@@ -278,6 +278,19 @@ PlayerTab:Toggle({
 	Callback = setNoclip,
 })
 
+
+local HitboxTab = Cheats:SubTab("Hitbox")
+HitboxTab:Section({ Title = "Hitbox Expander", Icon = "scan" })
+HitboxTab:Label({
+	Title = "Estado",
+	Value = "Pendiente de conectar filtros de enemigos y lobby.",
+})
+HitboxTab:Label({
+	Title = "Seguridad",
+	Value = "No se modifica ningún personaje hasta disponer de los filtros correctos.",
+})
+
+
 task.spawn(function()
 	local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, game.PlaceId)
 	gameName:SetText(ok and info.Name or "Not available")
