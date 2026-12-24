@@ -992,7 +992,163 @@ AimCombat:Slider({
 	end,
 })
 
+
+AimCombat:Section({ Title = "Hitbox Expander", Icon = "scan" })
+
+local hitboxEnabled = false
+local hitboxSize = 14
+local hitboxInvisible = true
+local hitboxColor = Color3.fromRGB(0, 255, 170)
+local hitboxOriginals = setmetatable({}, { __mode = "k" })
+local hitboxWorkerRunning = false
+local hitboxStepConnection
+
+local function restoreHitbox(part)
+	local original = hitboxOriginals[part]
+	if not original then return end
+	hitboxOriginals[part] = nil
+	if part.Parent then
+		pcall(function()
+			part.Size = original.Size
+			part.Transparency = original.Transparency
+			part.Color = original.Color
+			part.CanCollide = original.CanCollide
+			part.Massless = original.Massless
+		end)
+	end
+end
+
+local function clearHitboxes()
+	for part in pairs(hitboxOriginals) do
+		restoreHitbox(part)
+	end
+end
+
+local function stopHitboxWorker()
+	hitboxEnabled = false
+	if hitboxStepConnection then
+		hitboxStepConnection:Disconnect()
+		hitboxStepConnection = nil
+	end
+	clearHitboxes()
+end
+
+local function startHitboxWorker()
+	if hitboxWorkerRunning or not hitboxEnabled then return end
+	hitboxWorkerRunning = true
+
+	if hitboxStepConnection then
+		hitboxStepConnection:Disconnect()
+	end
+
+	hitboxStepConnection = RunService.Stepped:Connect(function()
+		for part in pairs(hitboxOriginals) do
+			if part.Parent and part.CanCollide then
+				part.CanCollide = false
+			end
+		end
+	end)
+
+	task.spawn(function()
+		while hitboxEnabled do
+			task.wait(0.2)
+			if not hitboxEnabled then break end
+
+			local localCharacter = player.Character
+			local localHumanoid = localCharacter and localCharacter:FindFirstChildOfClass("Humanoid")
+			if estaEnLobby() or not localHumanoid or localHumanoid.Health <= 0 then
+				clearHitboxes()
+				continue
+			end
+
+			for _, targetPlayer in ipairs(Players:GetPlayers()) do
+				if targetPlayer ~= player then
+					local character = targetPlayer.Character
+					local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+					local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+					if rootPart and humanoid and humanoid.Health > 0 and isEnemy(targetPlayer) then
+						if not hitboxOriginals[rootPart] then
+							hitboxOriginals[rootPart] = {
+								Size = rootPart.Size,
+								Transparency = rootPart.Transparency,
+								Color = rootPart.Color,
+								CanCollide = rootPart.CanCollide,
+								Massless = rootPart.Massless,
+							}
+						end
+
+						local targetSize = Vector3.new(hitboxSize, hitboxSize, hitboxSize)
+						local targetTransparency = hitboxInvisible and 1 or 0.6
+						pcall(function()
+							if rootPart.Size ~= targetSize then
+								rootPart.Size = targetSize
+							end
+							if rootPart.Transparency ~= targetTransparency then
+								rootPart.Transparency = targetTransparency
+							end
+							if rootPart.Color ~= hitboxColor then
+								rootPart.Color = hitboxColor
+							end
+							rootPart.CanCollide = false
+						end)
+					elseif rootPart then
+						restoreHitbox(rootPart)
+					end
+				end
+			end
+
+			for part in pairs(hitboxOriginals) do
+				if not part.Parent then
+					hitboxOriginals[part] = nil
+				end
+			end
+		end
+
+		hitboxWorkerRunning = false
+		if not hitboxEnabled then
+			if hitboxStepConnection then
+				hitboxStepConnection:Disconnect()
+				hitboxStepConnection = nil
+			end
+			clearHitboxes()
+		end
+	end)
+end
+
+AimCombat:Toggle({
+	Title = "Hitbox Expander",
+	Value = false,
+	Callback = function(enabled)
+		hitboxEnabled = enabled == true
+		if hitboxEnabled then
+			startHitboxWorker()
+		else
+			stopHitboxWorker()
+		end
+	end,
+})
+
+AimCombat:Slider({
+	Title = "Tamaño Hitbox",
+	Min = 5,
+	Max = 28,
+	Value = hitboxSize,
+	Callback = function(value)
+		hitboxSize = math.clamp(tonumber(value) or 14, 5, 28)
+	end,
+})
+
+AimCombat:Toggle({
+	Title = "Hitbox invisible",
+	Value = true,
+	Callback = function(enabled)
+		hitboxInvisible = enabled == true
+	end,
+})
+
 Window:OnDestroy(function()
+	stopHitboxWorker()
 	autoShootEnabled = false
 	autoShootTotal = false
 	silentAimManual = false
