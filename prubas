@@ -1,0 +1,156 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+if not player then return end
+
+local JumpPower = 45
+local Smooth = 14
+
+local saltoActivo = false
+local solicitudSalto = false
+local verticalVelocity = 0
+
+local movimientoConn = nil
+local jumpConn = nil
+
+local function GetCharacter()
+    local character = player.Character
+    if not character then return nil, nil end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local root = character:FindFirstChild("HumanoidRootPart")
+
+    return humanoid, root
+end
+
+local function StopJump()
+    if movimientoConn then
+        movimientoConn:Disconnect()
+        movimientoConn = nil
+    end
+
+    if jumpConn then
+        jumpConn:Disconnect()
+        jumpConn = nil
+    end
+
+    solicitudSalto = false
+    verticalVelocity = 0
+    saltoActivo = false
+end
+
+local function SetInfiniteJump(state)
+    StopJump()
+
+    saltoActivo = state
+    if not state then return end
+
+    jumpConn = UserInputService.JumpRequest:Connect(function()
+        solicitudSalto = true
+    end)
+
+    movimientoConn = RunService.Stepped:Connect(function(_, dt)
+        local humanoid, root = GetCharacter()
+
+        if not humanoid or not root or humanoid.Health <= 0 then
+            return
+        end
+
+        local mantieneSalto =
+            UserInputService:IsKeyDown(Enum.KeyCode.Space) or humanoid.Jump
+
+        if solicitudSalto and not mantieneSalto then
+            solicitudSalto = false
+        end
+
+        local target = solicitudSalto and JumpPower or 0
+
+        verticalVelocity = verticalVelocity
+            + (target - verticalVelocity)
+            * (1 - math.exp(-Smooth * dt))
+
+        if verticalVelocity > 0.5 then
+            root.CFrame = root.CFrame
+                + Vector3.new(0, verticalVelocity * dt, 0)
+
+            local velocity = root.AssemblyLinearVelocity
+
+            if velocity.Y < 0 then
+                root.AssemblyLinearVelocity =
+                    Vector3.new(velocity.X, 0, velocity.Z)
+            end
+        end
+    end)
+end
+
+player.CharacterAdded:Connect(function()
+    solicitudSalto = false
+    verticalVelocity = 0
+end)
+
+SetInfiniteJump(true)
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local lp = Players.LocalPlayer
+local noclipEnabled = false
+local savedCollisions = {}
+
+local function clearNoclip()
+	for part, value in pairs(savedCollisions) do
+		if part and part.Parent then
+			pcall(function()
+				part.CanCollide = value
+			end)
+		end
+	end
+	table.clear(savedCollisions)
+end
+
+local function applyNoclip(char)
+	if not char then return end
+	for _, d in ipairs(char:GetDescendants()) do
+		if d:IsA("BasePart") then
+			if savedCollisions[d] == nil then
+				savedCollisions[d] = d.CanCollide
+			end
+			d.CanCollide = false
+		end
+	end
+end
+
+local function setNoclip(state)
+	noclipEnabled = state == true
+	if not noclipEnabled then
+		clearNoclip()
+		return
+	end
+	local char = lp.Character
+	if char then
+		applyNoclip(char)
+	end
+end
+
+local conn = RunService.Heartbeat:Connect(function()
+	if not noclipEnabled then return end
+	local char = lp.Character
+	if not char then return end
+	applyNoclip(char)
+end)
+
+lp.CharacterRemoving:Connect(function()
+	clearNoclip()
+end)
+
+lp.CharacterAdded:Connect(function(char)
+	if noclipEnabled then
+		task.wait(0.3)
+		applyNoclip(char)
+	end
+end)
+
+-- Uso:
+-- setNoclip(true)   → activar
+-- setNoclip(false)  → desactivar
