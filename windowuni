@@ -1556,8 +1556,18 @@ function Library:CreateWindow(config)
 		toggleKey = arg(config.ToggleKey, "EnumItem", Enum.KeyCode.RightShift),
 		clipboard = arg(config.SetClipboard, "function", nil),
 	}, Window)
-	local raw = arg(config.Size, "UDim2", UDim2.fromOffset(580, 460))
-	win.size = Vector2.new(math.max(440, raw.X.Offset), math.max(320, raw.Y.Offset))
+	local requestedSize = config.Size
+	local size
+	if typeof(requestedSize) == "UDim2" then
+		size = Vector2.new(requestedSize.X.Offset, requestedSize.Y.Offset)
+	elseif typeof(requestedSize) == "Vector2" then
+		size = requestedSize
+	elseif type(requestedSize) == "number" then
+		size = Vector2.new(requestedSize, 460)
+	else
+		size = Vector2.new(580, 460)
+	end
+	win.size = Vector2.new(math.max(440, size.X), math.max(320, size.Y))
 	win.gui = win.bin:Add(screenGui("LibraryWindow", 50, config.Parent))
 	win.center = win:_area() / 2
 
