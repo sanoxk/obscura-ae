@@ -32,7 +32,7 @@ local DEFAULT_THEME = {
 }
 
 local function deepCopy(t)
-	if type(t) \~= "table" then return t end
+	if type(t) ~= "table" then return t end
 	local n = {}
 	for k, v in pairs(t) do
 		n[k] = deepCopy(v)
@@ -48,7 +48,7 @@ local function create(className, props)
 	local inst = Instance.new(className)
 	if props then
 		for k, v in pairs(props) do
-			if k \~= "Parent" then
+			if k ~= "Parent" then
 				inst[k] = v
 			end
 		end
@@ -76,7 +76,7 @@ local function disconnectAll(connections)
 end
 
 local function safeCall(fn, ...)
-	if type(fn) \~= "function" then return end
+	if type(fn) ~= "function" then return end
 	local ok, err = pcall(fn, ...)
 	if not ok then
 		warn("[OBSCURA]", err)
@@ -233,7 +233,7 @@ function Obscura:CreateWindow(config)
 	local theme = deepCopy(DEFAULT_THEME)
 	if type(config.Theme) == "table" then
 		for k, v in pairs(config.Theme) do
-			if theme[k] \~= nil then
+			if theme[k] ~= nil then
 				theme[k] = v
 			end
 		end
@@ -409,7 +409,7 @@ function Obscura:CreateWindow(config)
 			startPos = main.Position
 		end
 	end))
-	table.insert(connections, header.InputEnded:Connect(function(input)
+	table.insert(connections, UserInputService.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = false
 		end
@@ -475,7 +475,7 @@ function Obscura:CreateWindow(config)
 				floatPos = minimizeFloat.Position
 			end
 		end))
-		table.insert(connections, minimizeFloat.InputEnded:Connect(function(input)
+		table.insert(connections, UserInputService.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				if floatDragging then
 					local moved = (input.Position - floatStart).Magnitude
@@ -547,7 +547,7 @@ function Obscura:CreateWindow(config)
 	end
 
 	function windowApi:SetAccent(color)
-		if typeof(color) \~= "Color3" then return end
+		if typeof(color) ~= "Color3" then return end
 		theme.Accent = color
 		theme.AccentDark = Color3.new(color.R * 0.7, color.G * 0.7, color.B * 0.7)
 		logo.BackgroundColor3 = theme.Accent
@@ -685,12 +685,12 @@ function Obscura:CreateWindow(config)
 
 		table.insert(connections, tabBtn.MouseButton1Click:Connect(selectTab))
 		table.insert(connections, tabBtn.MouseEnter:Connect(function()
-			if currentTab \~= tabId and not tabData.Locked then
+			if currentTab ~= tabId and not tabData.Locked then
 				tween(tabBtn, { BackgroundColor3 = theme.ElementHover }, 0.12)
 			end
 		end))
 		table.insert(connections, tabBtn.MouseLeave:Connect(function()
-			if currentTab \~= tabId then
+			if currentTab ~= tabId then
 				tween(tabBtn, { BackgroundColor3 = theme.Panel }, 0.12)
 			end
 		end))
@@ -842,10 +842,16 @@ function Obscura:CreateWindow(config)
 
 			function sectionApi:CreateSlider(cfg)
 				cfg = type(cfg) == "table" and cfg or {}
-				local min = cfg.Min or 0
-				local max = cfg.Max or 100
-				local increment = cfg.Increment or 1
-				local value = clamp(cfg.Default or min, min, max)
+				local min = tonumber(cfg.Min) or 0
+				local max = tonumber(cfg.Max) or 100
+				if max < min then
+					min, max = max, min
+				end
+				local increment = tonumber(cfg.Increment) or 1
+				if increment <= 0 then
+					increment = 1
+				end
+				local value = clamp(tonumber(cfg.Default) or min, min, max)
 				local container = addElement(48)
 				local label = create("TextLabel", {
 					BackgroundTransparency = 1,
@@ -886,6 +892,8 @@ function Obscura:CreateWindow(config)
 
 				local sliding = false
 				local function update(val, fire)
+					val = tonumber(val)
+					if not val then return end
 					value = clamp(math.floor(val / increment + 0.5) * increment, min, max)
 					local pct = (value - min) / math.max(max - min, 0.001)
 					barFill.Size = UDim2.new(pct, 0, 1, 0)
@@ -896,7 +904,7 @@ function Obscura:CreateWindow(config)
 				table.insert(connections, barBg.InputBegan:Connect(function(input)
 					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 						sliding = true
-						local rel = clamp((input.Position.X - barBg.AbsolutePosition.X) / barBg.AbsoluteSize.X, 0, 1)
+						local rel = clamp((input.Position.X - barBg.AbsolutePosition.X) / math.max(barBg.AbsoluteSize.X, 1), 0, 1)
 						update(min + rel * (max - min), true)
 					end
 				end))
@@ -1350,7 +1358,7 @@ function Obscura:CreateWindow(config)
 				cfg = type(cfg) == "table" and cfg or {}
 				local container = addElement(0)
 				container.AutomaticSize = Enum.AutomaticSize.Y
-				if cfg.Title and cfg.Title \~= "" then
+				if cfg.Title and cfg.Title ~= "" then
 					create("TextLabel", {
 						BackgroundTransparency = 1,
 						Size = UDim2.new(1, 0, 0, 18),
@@ -1365,7 +1373,7 @@ function Obscura:CreateWindow(config)
 				create("TextLabel", {
 					BackgroundTransparency = 1,
 					Size = UDim2.new(1, 0, 0, 0),
-					Position = UDim2.new(0, 0, 0, (cfg.Title and cfg.Title \~= "") and 20 or 0),
+					Position = UDim2.new(0, 0, 0, (cfg.Title and cfg.Title ~= "") and 20 or 0),
 					Font = Enum.Font.Gotham,
 					Text = cfg.Content or cfg.Text or "",
 					TextColor3 = theme.TextSecondary,
@@ -1472,7 +1480,7 @@ function Obscura:CreateWindow(config)
 
 				local groupApi = {}
 				for k, v in pairs(sectionApi) do
-					if type(v) == "function" and k \~= "CreateGroup" then
+					if type(v) == "function" and k ~= "CreateGroup" then
 						groupApi[k] = function(_, ...)
 							local old = secContent
 							secContent = gContent
