@@ -466,13 +466,16 @@ local userScale,opened,dragging,notifications=1,true,false,true
 local toggleKey=toKey(config.ToggleKey or Enum.KeyCode.Insert)
 local logo=iconId(config.Icon or "lucide:aperture")
 local size=config.Size
-local baseSize
-if typeof(size)=="UDim2"then
-baseSize=Vector2.new(size.X.Offset,size.Y.Offset)
-elseif typeof(size)=="Vector2"then
-baseSize=size
-else
-baseSize=Vector2.new(600,390)
+local baseSize=Vector2.new(600,390)
+if typeof(size)=="Vector2"then
+baseSize=Vector2.new(size.X,size.Y)
+elseif size~=nil then
+local ok,x,y=pcall(function()
+return size.X.Offset,size.Y.Offset
+end)
+if ok and type(x)=="number"and type(y)=="number"then
+baseSize=Vector2.new(x,y)
+end
 end
 local minSize=config.MinSize or Vector2.new(500,320)
 local maxSize=config.MaxSize or Vector2.new(720,460)
