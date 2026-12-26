@@ -2819,7 +2819,7 @@ Title="Obscura AE",
 Author="UI Test",
 Systems=false,
 Resizable=true,
-Size=Vector2.new(600,390),
+Size=UDim2.fromOffset(600,390),
 ToggleKey=Enum.KeyCode.Insert
 })
 TestWindow:Tab({Title="Inicio",Icon="lucide:aperture"})
