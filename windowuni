@@ -248,8 +248,13 @@ end
 
 function Window:_hover(button, bin, target)
 	target = target or button
-	bin:Add(button.MouseEnter:Connect(function() self:_tween(target, 0.15, { BackgroundColor3 = theme().ElementHover }) end))
-	bin:Add(button.MouseLeave:Connect(function() self:_tween(target, 0.2, { BackgroundColor3 = theme().Element }) end))
+	local baseColor = target.BackgroundColor3
+	bin:Add(button.MouseEnter:Connect(function()
+		self:_tween(target, 0.15, { BackgroundColor3 = theme().ElementHover })
+	end))
+	bin:Add(button.MouseLeave:Connect(function()
+		self:_tween(target, 0.2, { BackgroundColor3 = baseColor })
+	end))
 end
 
 function Window:_drag(handle, bin, onBegin, onMove, onEnd)
@@ -300,7 +305,14 @@ function Window:Notify(config) return Library:Notify(config) end
 ---------------------------------------------------------------- Window: estados
 function Window:_area()
 	local a = self.gui.AbsoluteSize
-	if a.X < 1 then a = workspace.CurrentCamera.ViewportSize end
+	if a.X < 1 or a.Y < 1 then
+		local camera = workspace.CurrentCamera
+		if camera then
+			a = camera.ViewportSize
+		else
+			a = Vector2.new(800, 600)
+		end
+	end
 	return a
 end
 
@@ -369,6 +381,7 @@ end
 function Window:_hide(to, state, done)
 	self.state = "busy"
 	self:_closeDropdowns()
+	if self.dialog then self.dialog.Close() end
 	self.capture = nil
 	self:_fadeStart(0)
 	local dest = to or self.center
@@ -798,9 +811,21 @@ function Tab:Lock()
 		self.page.Visible = false
 		self.window.current = nil
 		self.window:_closeDropdowns()
+		for _, candidate in self.window.tabs do
+			if not candidate.locked then
+				self.window:SelectTab(candidate)
+				break
+			end
+		end
 	end
 end
-function Tab:Unlock() self.locked = false self:_dim() end
+function Tab:Unlock()
+	self.locked = false
+	self:_dim()
+	if not self.window.current then
+		self.window:SelectTab(self)
+	end
+end
 
 function Tab:_enter()
 	for i, el in self.items do
@@ -837,7 +862,11 @@ function Window:SelectTab(which)
 end
 
 function Window:_closeDropdowns()
-	for el in self.dropdowns do el:Close() end
+	for el in table.clone(self.dropdowns) do
+		if el and type(el.Close) == "function" then
+			el:Close()
+		end
+	end
 end
 function Window:LockAll()
 	self.allLocked = true
@@ -1126,7 +1155,13 @@ function Container:Input(config)
 	function el:Get() return self.value end
 	el:Set(c.Value or "", true)
 	el.bin:Add(box.FocusLost:Connect(function(enter)
-		if not el.cover and box.Text ~= el.value then el:Set(box.Text) elseif enter then safe(c.OnEnter, el.value) end
+		if el.cover then return end
+		if box.Text ~= el.value then
+			el:Set(box.Text)
+		end
+		if enter then
+			safe(c.OnEnter, el.value)
+		end
 	end))
 	return el
 end
@@ -1319,7 +1354,12 @@ function Container:ColorPicker(config)
 		render(silent)
 	end
 	function el:Get() return self.value end
-	function el:Open() if not self.cover then panel.Visible = true win.dropdowns[self] = true end end
+	function el:Open()
+		if self.cover then return end
+		win:_closeDropdowns()
+		panel.Visible = true
+		win.dropdowns[self] = true
+	end
 	function el:Close() panel.Visible = false win.dropdowns[self] = nil end
 	local function ratio(obj, pos)
 		return math.clamp((pos.X - obj.AbsolutePosition.X) / math.max(1, obj.AbsoluteSize.X), 0, 1),
