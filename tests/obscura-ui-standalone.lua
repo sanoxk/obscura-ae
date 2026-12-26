@@ -465,7 +465,15 @@ local booting=config.DeferOpen==true
 local userScale,opened,dragging,notifications=1,true,false,true
 local toggleKey=toKey(config.ToggleKey or Enum.KeyCode.Insert)
 local logo=iconId(config.Icon or "lucide:aperture")
-local baseSize=config.Size and Vector2.new(config.Size.X.Offset,config.Size.Y.Offset)or Vector2.new(600,390)
+local size=config.Size
+local baseSize
+if typeof(size)=="UDim2"then
+baseSize=Vector2.new(size.X.Offset,size.Y.Offset)
+elseif typeof(size)=="Vector2"then
+baseSize=size
+else
+baseSize=Vector2.new(600,390)
+end
 local minSize=config.MinSize or Vector2.new(500,320)
 local maxSize=config.MaxSize or Vector2.new(720,460)
 for key,value in pairs(Obscura)do C[key]=value end
