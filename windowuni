@@ -10,24 +10,24 @@ local Library = { Version = "3.0.0" }
 
 local rgb = Color3.fromRGB
 local C = {
-	bg = rgb(14, 16, 19),
-	surface = rgb(20, 23, 28),
-	raised = rgb(28, 32, 39),
-	line = rgb(40, 46, 55),
-	text = rgb(230, 234, 239),
-	muted = rgb(150, 160, 173),
-	faint = rgb(99, 108, 120),
-	accent = rgb(111, 191, 208),
-	accentDeep = rgb(42, 92, 104),
-	emerald = rgb(93, 181, 154),
-	warn = rgb(203, 174, 110),
-	danger = rgb(201, 122, 122),
+	bg = rgb(15, 17, 20),
+	surface = rgb(20, 22, 26),
+	raised = rgb(26, 29, 34),
+	line = rgb(44, 49, 57),
+	text = rgb(206, 210, 216),
+	muted = rgb(138, 145, 155),
+	faint = rgb(96, 102, 112),
+	accent = rgb(122, 152, 163),
+	accentDeep = rgb(49, 66, 74),
+	emerald = rgb(116, 148, 136),
+	warn = rgb(166, 150, 116),
+	danger = rgb(164, 118, 118),
 }
 
 local ACCENTS = {
-	["Cold Cyan"] = { rgb(111, 191, 208), rgb(42, 92, 104) },
-	["Steel Blue"] = { rgb(134, 165, 204), rgb(54, 74, 104) },
-	["Emerald"] = { rgb(93, 181, 154), rgb(36, 90, 76) },
+	["Cold Cyan"] = { rgb(122, 152, 163), rgb(49, 66, 74) },
+	["Steel Blue"] = { rgb(128, 143, 168), rgb(52, 61, 80) },
+	["Emerald"] = { rgb(116, 148, 136), rgb(46, 67, 59) },
 }
 
 local DEFAULTS = {
@@ -45,22 +45,36 @@ local DEFAULTS = {
 	key = "Insert",
 }
 
-local ICONS = {
-	home = { l = { { 2, 7, 8, 2 }, { 8, 2, 14, 7 }, { 3.5, 6, 3.5, 14 }, { 12.5, 6, 12.5, 14 }, { 3.5, 14, 12.5, 14 } } },
-	cheats = { l = { { 8, 0.5, 8, 4 }, { 8, 12, 8, 15.5 }, { 0.5, 8, 4, 8 }, { 12, 8, 15.5, 8 } }, o = { { 8, 8, 5 } } },
-	pov = { l = { { 1, 8, 4.5, 4 }, { 4.5, 4, 11.5, 4 }, { 11.5, 4, 15, 8 }, { 15, 8, 11.5, 12 }, { 11.5, 12, 4.5, 12 }, { 4.5, 12, 1, 8 } }, d = { { 8, 8, 2 } } },
-	settings = { l = { { 2, 4, 14, 4 }, { 2, 8, 14, 8 }, { 2, 12, 14, 12 } }, d = { { 10, 4, 2 }, { 5, 8, 2 }, { 11, 12, 2 } } },
-	about = { l = { { 8, 7.5, 8, 11.5 } }, o = { { 8, 8, 6.5 } }, d = { { 8, 4.8, 1 } } },
-	minimize = { l = { { 3, 8, 13, 8 } } },
-	maximize = { l = { { 3, 3, 13, 3 }, { 13, 3, 13, 13 }, { 13, 13, 3, 13 }, { 3, 13, 3, 3 } } },
-	restore = { l = { { 3, 6, 10, 6 }, { 10, 6, 10, 13 }, { 10, 13, 3, 13 }, { 3, 13, 3, 6 }, { 6, 3, 13, 3 }, { 13, 3, 13, 10 } } },
-	close = { l = { { 4, 4, 12, 12 }, { 12, 4, 4, 12 } } },
-	chevron = { l = { { 4, 6, 8, 10 }, { 8, 10, 12, 6 } } },
-	success = { l = { { 3, 8.5, 6.5, 12 }, { 6.5, 12, 13, 4.5 } } },
-	info = { l = { { 8, 7, 8, 13 } }, d = { { 8, 3.5, 1.3 } } },
-	warning = { l = { { 8, 3, 8, 9.5 } }, d = { { 8, 13, 1.3 } } },
-	error = { l = { { 4, 4, 12, 12 }, { 12, 4, 4, 12 } } },
+local ICON_SOURCE = "https://raw.githubusercontent.com/Footagesus/Icons/46d30c19ba7bc601d6ec794a48dc3a89568b1eec/lucide/dist/Icons.lua"
+
+local ICON_NAMES = {
+	home = "house",
+	cheats = "crosshair",
+	pov = "eye",
+	settings = "settings",
+	about = "info",
+	minimize = "minus",
+	maximize = "maximize-2",
+	restore = "minimize-2",
+	close = "x",
+	chevron = "chevron-down",
+	success = "circle-check",
+	info = "info",
+	warning = "triangle-alert",
+	error = "circle-x",
 }
+
+local Lucide = {}
+do
+	local ok, result = pcall(function()
+		return loadstring(game:HttpGet(ICON_SOURCE))()
+	end)
+	if ok and type(result) == "table" then
+		Lucide = result
+	else
+		warn("[Obscura] icons: " .. tostring(result))
+	end
+end
 
 local function make(class, props, parent)
 	local object = Instance.new(class)
@@ -141,73 +155,16 @@ local function wrapped(value, size, color, parent, order)
 end
 
 local function icon(name, size, color, parent)
-	local holder = frame({ Size = UDim2.fromOffset(size, size) }, parent)
-	local parts = {}
-	local data = ICONS[name] or ICONS.about
-	local unit = size / 16
-	local weight = math.max(1.3, 1.5 * unit)
-	local function dot(x, y, width, height)
-		local part = make("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(x * unit, y * unit),
-			Size = UDim2.fromOffset(width, height),
-			BackgroundColor3 = color,
-		}, holder)
-		make("UICorner", { CornerRadius = UDim.new(1, 0) }, part)
-		return part
-	end
-	for _, l in ipairs(data.l or {}) do
-		local dx, dy = l[3] - l[1], l[4] - l[2]
-		local part = dot((l[1] + l[3]) / 2, (l[2] + l[4]) / 2, math.sqrt(dx * dx + dy * dy) * unit + weight * 0.6, weight)
-		part.Rotation = math.deg(math.atan2(dy, dx))
-		table.insert(parts, part)
-	end
-	for _, d in ipairs(data.d or {}) do
-		table.insert(parts, dot(d[1], d[2], d[3] * 2 * unit, d[3] * 2 * unit))
-	end
-	local rings = {}
-	for _, o in ipairs(data.o or {}) do
-		local ring = dot(o[1], o[2], o[3] * 2 * unit, o[3] * 2 * unit)
-		ring.BackgroundTransparency = 1
-		table.insert(rings, stroke(ring, color))
-		rings[#rings].Thickness = weight
-	end
+	local image = make("ImageLabel", {
+		Size = UDim2.fromOffset(size, size),
+		BackgroundTransparency = 1,
+		Image = Lucide[ICON_NAMES[name] or ICON_NAMES.about] or "",
+		ImageColor3 = color,
+	}, parent)
 	local function setColor(value)
-		for _, part in ipairs(parts) do
-			part.BackgroundColor3 = value
-		end
-		for _, ring in ipairs(rings) do
-			ring.Color = value
-		end
+		image.ImageColor3 = value
 	end
-	return holder, setColor
-end
-
-local function mark(size, parent)
-	local box = make("Frame", { Size = UDim2.fromOffset(size, size), BackgroundColor3 = C.raised }, parent)
-	corner(box, math.floor(size * 0.28))
-	local edge = stroke(box, C.line)
-	local disc = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.48, 0.52),
-		Size = UDim2.fromScale(0.64, 0.64),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-	}, box)
-	make("UICorner", { CornerRadius = UDim.new(1, 0) }, disc)
-	local gradient = make("UIGradient", { Rotation = 120 }, disc)
-	local shade = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.62, 0.41),
-		Size = UDim2.fromScale(0.52, 0.52),
-		BackgroundColor3 = C.raised,
-	}, box)
-	make("UICorner", { CornerRadius = UDim.new(1, 0) }, shade)
-	local function paint()
-		gradient.Color = ColorSequence.new(C.accent, C.accentDeep)
-		edge.Color = C.line
-	end
-	paint()
-	return box, paint
+	return image, setColor
 end
 
 local function isPress(input)
@@ -449,47 +406,20 @@ function Library:CreateWindow(config)
 
 	local header = frame({ Size = UDim2.new(1, 0, 0, 54), ZIndex = 2 }, main)
 	local dragZone = frame({ Size = UDim2.new(1, -112, 1, 0), Active = true }, header)
-	local headMark, paintHeadMark = mark(30, header)
-	headMark.Position = UDim2.fromOffset(14, 12)
-	paint(paintHeadMark)
-	local brandRow = frame({ Position = UDim2.fromOffset(54, 11), Size = UDim2.fromOffset(180, 18) }, header)
-	list(brandRow, 8, true).VerticalAlignment = Enum.VerticalAlignment.Center
-	label(config.Title or "OBSCURA", 13, C.text, Enum.Font.Michroma, brandRow, {
-		Size = UDim2.fromOffset(0, 18),
-		AutomaticSize = Enum.AutomaticSize.X,
-		TextTruncate = Enum.TextTruncate.None,
-		LayoutOrder = 1,
+	label(config.Title or "OBSCURA", 13, C.text, Enum.Font.Michroma, header, {
+		Position = UDim2.fromOffset(16, 11),
+		Size = UDim2.fromOffset(180, 18),
 	})
-	local edition = label(config.Edition or "AE", 9, C.accent, Enum.Font.Michroma, brandRow, {
-		Size = UDim2.fromOffset(28, 16),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		LayoutOrder = 2,
-	})
-	corner(edition, 4)
-	local editionEdge = stroke(edition, C.accent, 0.55)
-	paint(function()
-		edition.TextColor3, editionEdge.Color = C.accent, C.accent
-	end)
 	local author = label(config.Author or "", 11, C.faint, Enum.Font.Gotham, header, {
-		Position = UDim2.fromOffset(54, 30),
+		Position = UDim2.fromOffset(16, 31),
 		Size = UDim2.fromOffset(150, 14),
 	})
 	local status = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -118, 0, 16), Size = UDim2.fromOffset(92, 22), BackgroundColor3 = C.surface }, header)
 	corner(status, 11)
 	stroke(status)
-	local statusDot = make("Frame", { Position = UDim2.fromOffset(9, 8), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = C.faint }, status)
-	corner(statusDot, 3)
-	local statusText = label("Idle", 11, C.muted, Enum.Font.GothamMedium, status, { Position = UDim2.fromOffset(21, 3), Size = UDim2.new(1, -26, 0, 16) })
+	local statusText = label("Idle", 11, C.muted, Enum.Font.GothamMedium, status, { Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 0, 16), TextXAlignment = Enum.TextXAlignment.Center })
 
-	local rule = make("Frame", { Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.new(1, 1, 1) }, header)
-	local ruleGradient = make("UIGradient", {}, rule)
-	paint(function()
-		ruleGradient.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, C.accent),
-			ColorSequenceKeypoint.new(0.3, C.line),
-			ColorSequenceKeypoint.new(1, C.line),
-		})
-	end)
+	make("Frame", { Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.line }, header)
 
 	local function updateStatus()
 		local active = 0
@@ -499,8 +429,7 @@ function Library:CreateWindow(config)
 			end
 		end
 		statusText.Text = active > 0 and (active .. " active") or "Idle"
-		statusText.TextColor3 = active > 0 and C.text or C.muted
-		statusDot.BackgroundColor3 = active > 0 and C.emerald or C.faint
+		statusText.TextColor3 = active > 0 and C.emerald or C.muted
 	end
 
 	local function windowButton(offset, name, callback, hoverColor)
@@ -531,11 +460,6 @@ function Library:CreateWindow(config)
 	make("Frame", { Position = UDim2.new(1, -1, 0, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = C.line }, rail)
 	local selector = make("Frame", { Position = UDim2.fromOffset(8, 10), Size = UDim2.new(1, -16, 0, 36), BackgroundColor3 = C.surface, Visible = false }, rail)
 	corner(selector, 8)
-	local selectorBar = make("Frame", { Position = UDim2.fromOffset(0, 9), Size = UDim2.fromOffset(2, 18), BackgroundColor3 = C.accent }, selector)
-	corner(selectorBar, 1)
-	paint(function()
-		selectorBar.BackgroundColor3 = C.accent
-	end)
 	local content = frame({ Position = UDim2.fromOffset(140, 54), Size = UDim2.new(1, -140, 1, -54), ClipsDescendants = true, ZIndex = 2 }, main)
 
 	local toasts = frame({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -10), Size = UDim2.new(0, 264, 1, -20), ZIndex = 20 }, gui)
@@ -547,16 +471,14 @@ function Library:CreateWindow(config)
 			return
 		end
 		options = options or {}
-		local kind = ICONS[options.Type] and options.Type or "info"
+		local kind = ICON_NAMES[options.Type] and options.Type or "info"
 		local color = ({ success = C.emerald, warning = C.warn, error = C.danger })[kind] or C.accent
 		local holder = frame({ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, toasts)
 		local card = make("Frame", { Position = UDim2.fromOffset(280, 0), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.surface }, holder)
 		corner(card, 9)
 		stroke(card)
-		local badge = make("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = color, BackgroundTransparency = 0.85 }, card)
-		corner(badge, 7)
-		icon(kind, 12, color, badge).Position = UDim2.fromOffset(6, 6)
-		local body = frame({ Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -52, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, card)
+		icon(kind, 16, color, card).Position = UDim2.fromOffset(12, 11)
+		local body = frame({ Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -48, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, card)
 		list(body, 2)
 		padding(body, 0, 0, 9, 7)
 		label(options.Title or "Obscura", 12, C.text, Enum.Font.GothamBold, body, { LayoutOrder = 1 })
@@ -564,7 +486,7 @@ function Library:CreateWindow(config)
 			wrapped(string.sub(tostring(options.Content), 1, 180), 11, C.muted, body, 2)
 		end
 		local duration = math.max(1, tonumber(options.Duration) or 3)
-		local timer = make("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = color, BackgroundTransparency = 0.4, LayoutOrder = 3 }, body)
+		local timer = make("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = color, BackgroundTransparency = 0.65, LayoutOrder = 3 }, body)
 		local closed = false
 		local function dismiss()
 			if closed or self.Destroyed then
@@ -590,18 +512,12 @@ function Library:CreateWindow(config)
 		task.delay(duration, dismiss)
 	end
 
-	local badge = make("TextButton", { Name = "Badge", Size = UDim2.fromOffset(138, 44), BackgroundColor3 = C.surface, Text = "", Visible = false, ZIndex = 10 }, gui)
+	local badge = make("TextButton", { Name = "Badge", Size = UDim2.fromOffset(128, 44), BackgroundColor3 = C.surface, Text = "", Visible = false, ZIndex = 10 }, gui)
 	corner(badge, 12)
-	local badgeEdge = stroke(badge, C.accent, 0.5)
+	stroke(badge)
 	local badgeScale = make("UIScale", {}, badge)
-	local badgeMark, paintBadgeMark = mark(30, badge)
-	badgeMark.Position = UDim2.fromOffset(7, 7)
-	paint(paintBadgeMark)
-	paint(function()
-		badgeEdge.Color = C.accent
-	end)
-	label("OBSCURA", 10, C.text, Enum.Font.Michroma, badge, { Position = UDim2.fromOffset(45, 8), Size = UDim2.fromOffset(88, 14) })
-	label("Tap to restore", 10, C.muted, Enum.Font.Gotham, badge, { Position = UDim2.fromOffset(45, 23), Size = UDim2.fromOffset(88, 13) })
+	label("OBSCURA", 10, C.text, Enum.Font.Michroma, badge, { Position = UDim2.fromOffset(14, 8), Size = UDim2.fromOffset(104, 14) })
+	label("Tap to restore", 10, C.muted, Enum.Font.Gotham, badge, { Position = UDim2.fromOffset(14, 23), Size = UDim2.fromOffset(104, 13) })
 
 	local function placeBadge(x, y)
 		local size = screen()
@@ -638,9 +554,7 @@ function Library:CreateWindow(config)
 		content.Position = UDim2.fromOffset(railWidth, 54)
 		content.Size = UDim2.new(1, -railWidth, 1, -54)
 		author.Visible = width >= 470
-		edition.Visible = width >= 430
-		status.Size = UDim2.fromOffset(width < 470 and 24 or 92, 22)
-		statusText.Visible = width >= 470
+		status.Visible = width >= 470
 		toasts.Size = UDim2.new(0, math.min(264, size.X - 20), 1, -20)
 		for _, hook in ipairs(layoutHooks) do
 			hook(compact, width - railWidth)
@@ -1105,7 +1019,7 @@ function Library:CreateWindow(config)
 		corner(knob, 6)
 		local function render()
 			tween(track, 0.18, { BackgroundColor3 = value and C.accentDeep or C.bg })
-			tween(edge, 0.18, { Color = value and C.accent or C.line })
+			tween(edge, 0.18, { Color = value and C.accentDeep or C.line })
 			tween(knob, 0.2, { Position = UDim2.fromOffset(value and 19 or 3, 3), BackgroundColor3 = value and C.text or C.faint })
 		end
 		paint(render)
@@ -1446,22 +1360,16 @@ function Library:CreateWindow(config)
 		local player = Players.LocalPlayer
 		local parts = newRow(self, { Title = "" }, 0, false)
 		parts.title.Visible = false
-		local card = frame({ Size = UDim2.new(1, 0, 0, 86), LayoutOrder = 3 }, parts.column)
+		local card = frame({ Size = UDim2.new(1, 0, 0, 72), LayoutOrder = 3 }, parts.column)
 		local avatar = make("ImageLabel", { Position = UDim2.fromOffset(2, 4), Size = UDim2.fromOffset(64, 64), BackgroundColor3 = C.raised, Image = "rbxthumb://type=AvatarHeadShot&id=" .. player.UserId .. "&w=150&h=150" }, card)
 		make("UICorner", { CornerRadius = UDim.new(1, 0) }, avatar)
-		local ring = stroke(avatar, C.accent, 0.25)
+		stroke(avatar)
 		local dot = make("Frame", { Position = UDim2.fromOffset(52, 54), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = C.emerald }, card)
 		corner(dot, 6)
 		stroke(dot, C.surface).Thickness = 2
 		label(player.DisplayName, 17, C.text, Enum.Font.GothamBold, card, { Position = UDim2.fromOffset(80, 6), Size = UDim2.new(1, -82, 0, 22) })
 		label("@" .. player.Name, 12, C.muted, Enum.Font.Gotham, card, { Position = UDim2.fromOffset(80, 28), Size = UDim2.new(1, -82, 0, 16) })
-		local tag = label(o.Tag or "OBSCURA AE", 9, C.accent, Enum.Font.Michroma, card, { Position = UDim2.fromOffset(80, 49), Size = UDim2.fromOffset(104, 18), TextXAlignment = Enum.TextXAlignment.Center })
-		corner(tag, 5)
-		local tagEdge = stroke(tag, C.accent, 0.6)
-		local state = label(o.Status or "Session active", 11, C.emerald, Enum.Font.GothamMedium, card, { Position = UDim2.fromOffset(80, 70), Size = UDim2.new(1, -82, 0, 16) })
-		paint(function()
-			ring.Color, tag.TextColor3, tagEdge.Color = C.accent, C.accent, C.accent
-		end)
+		local state = label(o.Status or "Session active", 11, C.emerald, Enum.Font.GothamMedium, card, { Position = UDim2.fromOffset(80, 50), Size = UDim2.new(1, -82, 0, 16) })
 		function parts.object:SetStatus(value)
 			state.Text = tostring(value)
 		end
@@ -1493,12 +1401,10 @@ function Library:CreateWindow(config)
 			}) }, shade)
 			label(member.Name, 13, C.text, Enum.Font.Michroma, card, { Position = UDim2.new(0, 12, 1, -48), Size = UDim2.new(1, -24, 0, 18) })
 			label(member.Role, 11, C.muted, Enum.Font.GothamMedium, card, { Position = UDim2.new(0, 12, 1, -29), Size = UDim2.new(1, -24, 0, 15) })
-			local accent = make("Frame", { Position = UDim2.new(0, 12, 1, -8), Size = UDim2.fromOffset(22, 2), BackgroundColor3 = tone }, card)
 			local entry = {}
 			function entry.render(hover)
 				local active = hover or selected == entry
 				tween(edge, 0.18, { Color = active and tone or C.line })
-				tween(accent, 0.25, { Size = active and UDim2.new(1, -24, 0, 2) or UDim2.fromOffset(22, 2) })
 				tween(shade, 0.2, { BackgroundTransparency = active and 0.12 or 0 })
 			end
 			card.MouseEnter:Connect(function()
@@ -1571,14 +1477,10 @@ function Library:CreateWindow(config)
 			end
 			local group = make("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.surface, LayoutOrder = self.sections }, parent)
 			corner(group, 10)
-			stroke(group, C.line, 0.3)
+			stroke(group)
 			list(group, 0)
 			local head = make("TextButton", { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Text = "", LayoutOrder = 1 }, group)
-			local tick = make("Frame", { Position = UDim2.fromOffset(12, 14), Size = UDim2.fromOffset(6, 6), Rotation = 45, BackgroundColor3 = C.accent }, head)
-			paint(function()
-				tick.BackgroundColor3 = C.accent
-			end)
-			local heading = label(string.upper(o.Title or ""), 11, C.muted, Enum.Font.GothamBold, head, { Position = UDim2.fromOffset(26, 9), Size = UDim2.new(1, -56, 0, 16) })
+			local heading = label(string.upper(o.Title or ""), 11, C.muted, Enum.Font.GothamBold, head, { Position = UDim2.fromOffset(14, 9), Size = UDim2.new(1, -44, 0, 16) })
 			local arrow = icon("chevron", 12, C.faint, head)
 			arrow.AnchorPoint = Vector2.new(0.5, 0.5)
 			arrow.Position = UDim2.new(1, -18, 0.5, 0)
@@ -1809,7 +1711,6 @@ local Library = __Library
 
 local Window = Library:CreateWindow({
 	Title = "OBSCURA",
-	Edition = "AE",
 	Author = "By 7.dui, sanoxx",
 	Backdrops = {
 		["Team Art I"] = RAW .. "fondo.png",
@@ -1830,8 +1731,8 @@ Home:Section({ Title = "Profile", Side = "Full" }):Profile({ Status = "Active on
 
 Home:Section({ Title = "Developers", Side = "Full" }):Team({
 	Members = {
-		{ Name = "7.dui", Role = "Developer Obscura AE", Image = RAW .. "fondo.png", Color = Color3.fromRGB(111, 191, 208) },
-		{ Name = "sanoxx", Role = "Fundador de Obscura AE", Image = RAW .. "Fondo2.png", Color = Color3.fromRGB(93, 181, 154) },
+		{ Name = "7.dui", Role = "Developer Obscura AE", Image = RAW .. "fondo.png", Color = Color3.fromRGB(122, 152, 163) },
+		{ Name = "sanoxx", Role = "Fundador de Obscura AE", Image = RAW .. "Fondo2.png", Color = Color3.fromRGB(116, 148, 136) },
 	},
 })
 
@@ -1979,6 +1880,102 @@ PlayerTab:Toggle({
 	Desc = "Disables collision on your character parts.",
 	Value = false,
 	Callback = setNoclip,
+})
+
+PlayerTab:Section({ Title = "Utility" })
+
+local freezeToggle
+local frozenRoot
+local frozenWasAnchored = false
+
+local function setFreeze(enabled)
+	if frozenRoot and frozenRoot.Parent then
+		frozenRoot.Anchored = frozenWasAnchored
+	end
+	frozenRoot = nil
+	if not enabled then return end
+	local _, root = getCharacterParts()
+	if not root then
+		freezeToggle:Set(false, true)
+		Window:Notify({ Title = "Freeze", Content = "Character not ready", Type = "warning" })
+		return
+	end
+	frozenRoot, frozenWasAnchored = root, root.Anchored
+	root.Anchored = true
+end
+
+local antiAfkConnection
+
+local function setAntiAfk(enabled)
+	if antiAfkConnection then
+		antiAfkConnection:Disconnect()
+		antiAfkConnection = nil
+	end
+	if not enabled then return end
+	local virtualUser = game:GetService("VirtualUser")
+	antiAfkConnection = player.Idled:Connect(function()
+		virtualUser:CaptureController()
+		virtualUser:ClickButton2(Vector2.new())
+	end)
+end
+
+local antiFlyConnection
+local antiFlyRange = 120
+local antiFlyCooldown = 8
+
+local function setAntiFly(enabled)
+	if antiFlyConnection then
+		antiFlyConnection:Disconnect()
+		antiFlyConnection = nil
+	end
+	if not enabled then return end
+	local lastScan = 0
+	local lastAlert = {}
+	antiFlyConnection = RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		if now - lastScan < 0.5 then return end
+		lastScan = now
+		local _, myRoot = getCharacterParts()
+		if not myRoot then return end
+		for _, other in ipairs(Players:GetPlayers()) do
+			local character = other ~= player and other.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			if humanoid and root and humanoid.Health > 0 then
+				local distance = (root.Position - myRoot.Position).Magnitude
+				local state = humanoid:GetState()
+				local rise = math.abs(root.AssemblyLinearVelocity.Y)
+				local flying = state == Enum.HumanoidStateType.Flying
+					or (state == Enum.HumanoidStateType.Freefall and rise > 30)
+					or (humanoid.FloorMaterial == Enum.Material.Air and rise > 35)
+				if flying and distance <= antiFlyRange and now - (lastAlert[other] or -antiFlyCooldown) >= antiFlyCooldown then
+					lastAlert[other] = now
+					Window:Notify({ Title = "Anti-Fly", Content = string.format("%s (%.0fm)", other.Name, distance), Type = "warning" })
+				end
+			end
+		end
+	end)
+end
+
+freezeToggle = PlayerTab:Toggle({
+	Title = "Freeze",
+	Desc = "Anchors your character in place. Key Z.",
+	Value = false,
+	Callback = setFreeze,
+})
+
+local antiAfkToggle = PlayerTab:Toggle({
+	Title = "Anti-AFK",
+	Desc = "Avoids the idle kick. Key V.",
+	Value = false,
+	Callback = setAntiAfk,
+})
+
+local antiFlyToggle = PlayerTab:Toggle({
+	Title = "Anti-Fly",
+	Desc = "Warns when a nearby player is flying. Key H.",
+	Value = false,
+	Callback = setAntiFly,
 })
 
 local uzRefreshTargetMonitor
@@ -3174,935 +3171,4 @@ do
     local KILLALL_TARGET_GRACE_TIME        = 1.2
     local KILLALL_PITCH_DEGREES            = 90
     local KILLALL_HEIGHT_OFFSET            = 1.9
-    local KILLALL_HIDE_DEPTH               = 4
-    local KILLALL_HIDE_DURATION            = 0.5
-    local KILLALL_KNIFE_RANGE_Y            = 6
-    local KILLALL_PREDICTION_TIME          = 0.08
-
-    local KILLALL_JITTER_AMPLITUDE         = 0.8
-    local KILLALL_JITTER_SWITCH_MIN        = 0.05
-    local KILLALL_JITTER_SWITCH_MAX        = 0.12
-    local KILLALL_JITTER_LERP_SPEED        = 25
-
-    local KILLALL_UNDERGROUND_DEPTH        = 2.5
-    local KILLALL_UNDERGROUND_TOLERANCE    = 1.5
-
-    local KILLALL_TRIGGER_RADIUS           = 5.0
-    local KILLALL_VALIDATION_TOLERANCE     = 1.0
-    local KILLALL_VALIDATION_FRAMES        = 3
-
-    local KILLALL_MAX_TARGET_DISTANCE      = 400
-    local KILLALL_CROSSHAIR_PRIORITY       = false
-    local KILLALL_REQUIRE_KNIFE            = true
-    local KILLALL_INSTANT_MODE             = false
-
-    local KillAll = {}
-    KillAll.__index = KillAll
-
-    function KillAll.new()
-        return setmetatable({
-            running = false,
-            connections = ConnectionManager.new(),
-            savedCollisions = {},
-            swingAccumulator = 0,
-            safePosition = nil,
-            sticking = false,
-            stickingStartTime = 0,
-            lastEnemyHealth = nil,
-            lastHealthChangeTime = 0,
-            lastTargetSeenTime = 0,
-            currentTarget = nil,
-            lockedTargetPlayer = nil,
-            lastStickTarget = nil,
-            lastStickTargetHum = nil,
-            hiding = false,
-            hidingUntil = 0,
-            targetFloor = nil,
-            targetFloorY = nil,
-            lastFloorTarget = nil,
-            inKnifeRangeNow = false,
-            forceDescent = false,
-            jitterSide = 1,
-            jitterCurrent = 0,
-            jitterNextSwitch = 0,
-            lastSetCFrame = nil,
-            validFrames = 0,
-            killActivated = false,
-            crossRoot = nil,
-            equipAt = 0,
-        }, KillAll)
-    end
-
-    function KillAll:DisableCollisions()
-        local char = player.Character
-        if not char then return end
-        for _, part in ipairs(char:GetDescendants()) do
-            if part:IsA("BasePart") and part.CanCollide then
-                if self.savedCollisions[part] == nil then
-                    self.savedCollisions[part] = part.CanCollide
-                end
-                part.CanCollide = false
-            end
-        end
-    end
-
-    function KillAll:RestoreCollisions()
-        for part, value in pairs(self.savedCollisions) do
-            if part.Parent then
-                pcall(function() part.CanCollide = value end)
-            end
-        end
-        table.clear(self.savedCollisions)
-    end
-
-    function KillAll:GetRoot(p)
-        local char = p and p.Character
-        if not char then return nil end
-        local root = char:FindFirstChild("HumanoidRootPart")
-        if root and root:IsA("BasePart") then return root end
-        return nil
-    end
-
-    function KillAll:GetHumanoid(p)
-        local char = p and p.Character
-        return char and char:FindFirstChildOfClass("Humanoid") or nil
-    end
-
-    function KillAll:GetFloorY(targetRoot)
-        local hum = targetRoot.Parent and targetRoot.Parent:FindFirstChildOfClass("Humanoid")
-        local hip = hum and tonumber(hum.HipHeight) or 2
-        return targetRoot.Position.Y - hip - targetRoot.Size.Y / 2
-    end
-
-    function KillAll:GetPlatformFloorY(targetRoot)
-        if not targetRoot then return nil end
-        if self.lastFloorTarget == targetRoot and self.targetFloorY then
-            return self.targetFloorY
-        end
-        local params = RaycastParams.new()
-        params.FilterType = Enum.RaycastFilterType.Exclude
-        params.FilterDescendantsInstances = { player.Character, targetRoot.Parent }
-        local origin = targetRoot.Position + Vector3.new(0, 3, 0)
-        local result = workspace:Raycast(origin, Vector3.new(0, -500, 0), params)
-        if result then
-            self.targetFloorY = result.Position.Y
-            self.lastFloorTarget = targetRoot
-            return self.targetFloorY
-        end
-        self.targetFloorY = self:GetFloorY(targetRoot)
-        self.lastFloorTarget = targetRoot
-        return self.targetFloorY
-    end
-
-    function KillAll:IsInKnifeRange(myRoot, targetRoot)
-        if not myRoot or not targetRoot then return false end
-        local delta = targetRoot.Position - myRoot.Position
-        local horizontal = Vector3.new(delta.X, 0, delta.Z).Magnitude
-        local vertical = math.abs(delta.Y)
-        return horizontal <= (KILLALL_APPROACH_DISTANCE + KILLALL_APPROACH_TOLERANCE) and vertical <= KILLALL_KNIFE_RANGE_Y
-    end
-
-    function KillAll:IsLockedTargetValid()
-        local lp = self.lockedTargetPlayer
-        if not lp then return false end
-        if not lp.Parent then return false end
-        if not esEnemigoValido(lp) then return false end
-        local char = lp.Character
-        if not char then return false end
-        local root = char:FindFirstChild("HumanoidRootPart")
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not root or not hum then return false end
-        if hum.Health <= 0 then return false end
-        return root
-    end
-
-    function KillAll:GetClosestEnemy()
-        local myRoot = self:GetRoot(player)
-        if not myRoot then return nil end
-
-        local lockedRoot = self:IsLockedTargetValid()
-        if lockedRoot then
-            if (lockedRoot.Position - myRoot.Position).Magnitude <= KILLALL_MAX_TARGET_DISTANCE then
-                return lockedRoot
-            end
-            self.lockedTargetPlayer = nil
-        end
-
-        self.lockedTargetPlayer = nil
-        self.currentTarget = nil
-        self.crossRoot = nil
-
-        local cam = workspace.CurrentCamera
-        local center = cam and Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2) or Vector2.zero
-
-        local best, bestDist, bestPlayer = nil, nil, nil
-        local bestScreen, bestScreenPlayer = nil, nil
-
-        for _, other in ipairs(Players:GetPlayers()) do
-            if other ~= player and esEnemigoValido(other) then
-                local hum = self:GetHumanoid(other)
-                local root = self:GetRoot(other)
-                if root and hum and hum.Health > 0 then
-                    local dist = (root.Position - myRoot.Position).Magnitude
-                    if dist <= KILLALL_MAX_TARGET_DISTANCE then
-                        if not bestDist or dist < bestDist then
-                            best, bestDist, bestPlayer = root, dist, other
-                        end
-                        if KILLALL_CROSSHAIR_PRIORITY and cam then
-                            local head = root.Parent and root.Parent:FindFirstChild("Head")
-                            local probe = head and head.Position or root.Position
-                            local sp, onScreen = cam:WorldToViewportPoint(probe)
-                            if onScreen then
-                                local d2 = (Vector2.new(sp.X, sp.Y) - center).Magnitude
-                                if not bestScreen or d2 < bestScreen then
-                                    bestScreen = d2
-                                    bestScreenPlayer = other
-                                    self.crossRoot = root
-                                end
-                            end
-                        end
-                    end
-                end
-            end
-        end
-
-        if KILLALL_CROSSHAIR_PRIORITY and bestScreenPlayer and self.crossRoot then
-            self.lockedTargetPlayer = bestScreenPlayer
-            return self.crossRoot
-        end
-
-        if bestPlayer then
-            self.lockedTargetPlayer = bestPlayer
-        end
-
-        return best
-    end
-
-    function KillAll:ResetState()
-        self.sticking = false
-        self.stickingStartTime = 0
-        self.lastEnemyHealth = nil
-        self.lastHealthChangeTime = 0
-        self.targetFloor = nil
-        self.inKnifeRangeNow = false
-        self.forceDescent = false
-        self.jitterSide = 1
-        self.jitterCurrent = 0
-        self.jitterNextSwitch = 0
-        self.lastSetCFrame = nil
-        self.validFrames = 0
-        self.killActivated = false
-        self:RestoreCollisions()
-        local hum = self:GetHumanoid(player)
-        if hum and hum.PlatformStand then
-            pcall(function() hum.PlatformStand = false end)
-        end
-    end
-
-    function KillAll:ReturnToSafePosition(myRoot)
-        if not self.safePosition or not myRoot then return end
-        local currentY = myRoot.Position.Y
-        if currentY < (self.safePosition.Y - KILLALL_SAFE_GROUND_THRESHOLD) then
-            pcall(function()
-                myRoot.CFrame = CFrame.new(self.safePosition)
-                myRoot.AssemblyLinearVelocity  = Vector3.zero
-                myRoot.AssemblyAngularVelocity = Vector3.zero
-            end)
-        end
-    end
-
-    function KillAll:ForceReturnToSafe(myRoot)
-        if not self.safePosition or not myRoot then return end
-        pcall(function()
-            myRoot.CFrame = CFrame.new(self.safePosition)
-            myRoot.AssemblyLinearVelocity  = Vector3.zero
-            myRoot.AssemblyAngularVelocity = Vector3.zero
-        end)
-    end
-
-    function KillAll:IsFallingIntoVoid(myRoot)
-        if not self.safePosition or not myRoot then return false end
-        return myRoot.Position.Y < (self.safePosition.Y - KILLALL_VOID_PROTECTION)
-    end
-
-    function KillAll:HideBelowMap()
-        local myRoot = self:GetRoot(player)
-        if not myRoot then return end
-        local baseY = self.safePosition and self.safePosition.Y or myRoot.Position.Y
-        local hideY = baseY - KILLALL_HIDE_DEPTH
-        local currentX, currentZ = myRoot.Position.X, myRoot.Position.Z
-        pcall(function()
-            myRoot.CFrame = CFrame.new(currentX, hideY, currentZ)
-            myRoot.AssemblyLinearVelocity  = Vector3.zero
-            myRoot.AssemblyAngularVelocity = Vector3.zero
-        end)
-        self.hiding = true
-        self.hidingUntil = os.clock() + KILLALL_HIDE_DURATION
-    end
-
-    function KillAll:IsKnife(tool)
-        if not (tool and tool:IsA("Tool")) then return false end
-        if tool:FindFirstChild("fire") or tool:FindFirstChild("showBeam") then return false end
-        return tool:FindFirstChild("Slash") ~= nil or tool:FindFirstChild("SlashStart") ~= nil
-    end
-
-    function KillAll:FindKnife()
-        local char = player.Character
-        if char then
-            for _, child in ipairs(char:GetChildren()) do
-                if self:IsKnife(child) then return child, true end
-            end
-        end
-        local backpack = player:FindFirstChildOfClass("Backpack")
-        if backpack then
-            for _, child in ipairs(backpack:GetChildren()) do
-                if self:IsKnife(child) then return child, false end
-            end
-        end
-        return nil, false
-    end
-
-    function KillAll:EquipKnife()
-        local tool, equipped = self:FindKnife()
-        if not tool or equipped then return tool, equipped end
-        local hum = self:GetHumanoid(player)
-        if not hum then return tool, equipped end
-        pcall(function() hum:EquipTool(tool) end)
-        self.equipAt = os.clock() + 0.3
-        return tool, true
-    end
-
-    function KillAll:SwingKnife(dt)
-        if os.clock() < (self.equipAt or 0) then return end
-
-        self.swingAccumulator = self.swingAccumulator + dt
-        if self.swingAccumulator < KILLALL_SWING_INTERVAL then return end
-        self.swingAccumulator = 0
-
-        local tool, equipped = self:FindKnife()
-        if not tool then return end
-
-        if not equipped then
-            self:EquipKnife()
-            return
-        end
-
-        pcall(function() tool:Activate() end)
-        task.delay(0.06, function()
-            pcall(function() if tool.Parent == player.Character then tool:Deactivate() end end)
-        end)
-    end
-
-    function KillAll:UpdateJitter(dt)
-        local now = os.clock()
-        if now >= self.jitterNextSwitch then
-            self.jitterSide = (math.random() < 0.5) and 1 or -1
-            self.jitterNextSwitch = now + KILLALL_JITTER_SWITCH_MIN + math.random() * (KILLALL_JITTER_SWITCH_MAX - KILLALL_JITTER_SWITCH_MIN)
-        end
-        local targetOffset = self.jitterSide * KILLALL_JITTER_AMPLITUDE
-        self.jitterCurrent = self.jitterCurrent + (targetOffset - self.jitterCurrent) * math.clamp(dt * KILLALL_JITTER_LERP_SPEED, 0, 1)
-    end
-
-    function KillAll:CheckServerValidation(myRoot)
-        if self.killActivated then return true end
-        if not self.lastSetCFrame then return false end
-        local desiredPos = self.lastSetCFrame.Position
-        local actualPos = myRoot.Position
-        local diff = (actualPos - desiredPos).Magnitude
-
-        if diff <= KILLALL_VALIDATION_TOLERANCE then
-            self.validFrames = self.validFrames + 1
-            if self.validFrames >= KILLALL_VALIDATION_FRAMES then
-                self.killActivated = true
-                self.swingAccumulator = KILLALL_SWING_INTERVAL
-                return true
-            end
-        else
-            self.validFrames = 0
-        end
-        return false
-    end
-
-    function KillAll:ForceUnderground(myRoot, targetRoot)
-        if not myRoot or not targetRoot then return end
-        local floorY = self:GetPlatformFloorY(targetRoot)
-        if not floorY then return end
-        local targetY = floorY - KILLALL_UNDERGROUND_DEPTH
-        if myRoot.Position.Y > targetY + KILLALL_UNDERGROUND_TOLERANCE then
-            pcall(function()
-                myRoot.CFrame = CFrame.new(myRoot.Position.X, targetY, myRoot.Position.Z)
-                myRoot.AssemblyLinearVelocity  = Vector3.zero
-                myRoot.AssemblyAngularVelocity = Vector3.zero
-            end)
-        end
-    end
-
-    function KillAll:ApproachTarget(myRoot, targetRoot, dt)
-        dt = dt or 0
-        local myPos = myRoot.Position
-        local targetPos = targetRoot.Position
-        local trigger = KILLALL_TRIGGER_RADIUS
-
-        local deltaXZ = Vector3.new(targetPos.X - myPos.X, 0, targetPos.Z - myPos.Z)
-        local hDist = deltaXZ.Magnitude
-
-        if hDist <= trigger or KILLALL_INSTANT_MODE then
-            if not self.sticking then
-                local dir = Vector3.new(myPos.X - targetPos.X, 0, myPos.Z - targetPos.Z)
-                if dir.Magnitude < 0.05 then
-                    dir = Vector3.new(0, 0, 1)
-                else
-                    dir = dir.Unit
-                end
-
-                local baseY = myPos.Y
-                if KILLALL_INSTANT_MODE then
-                    local floorY = self:GetPlatformFloorY(targetRoot)
-                    if floorY then baseY = floorY - KILLALL_HEIGHT_OFFSET end
-                end
-
-                local placePos = Vector3.new(targetPos.X + dir.X * KILLALL_APPROACH_DISTANCE, baseY, targetPos.Z + dir.Z * KILLALL_APPROACH_DISTANCE)
-                local lookTarget = Vector3.new(targetPos.X, baseY, targetPos.Z)
-                local targetCF = CFrame.lookAt(placePos, lookTarget)
-
-                if KILLALL_INSTANT_MODE then
-                    if (myPos - placePos).Magnitude > 3 then
-                        self.lastSetCFrame = targetCF
-                        pcall(function()
-                            myRoot.CFrame = targetCF
-                            myRoot.AssemblyLinearVelocity = Vector3.zero
-                            myRoot.AssemblyAngularVelocity = Vector3.zero
-                        end)
-                    end
-                else
-                    self.lastSetCFrame = targetCF
-                    pcall(function()
-                        myRoot.CFrame = targetCF
-                        myRoot.AssemblyLinearVelocity = Vector3.zero
-                        myRoot.AssemblyAngularVelocity = Vector3.zero
-                    end)
-                end
-
-                if KILLALL_INSTANT_MODE or self:CheckServerValidation(myRoot) then
-                    self.sticking = true
-                    self.stickingStartTime = os.clock()
-                    self.lastStickTarget = targetRoot
-                    self.targetFloor = nil
-                    self.forceDescent = true
-                    local hum = self:GetHumanoid(targetRoot.Parent)
-                    self.lastEnemyHealth = hum and hum.Health or nil
-                    self.lastHealthChangeTime = os.clock()
-                    self.lastStickTargetHum = hum
-                    self.jitterCurrent = 0
-                    if KILLALL_INSTANT_MODE then
-                        self.killActivated = true
-                        self.swingAccumulator = KILLALL_SWING_INTERVAL
-                    end
-                end
-            end
-            return
-        end
-
-        self.lastSetCFrame = nil
-        self.validFrames = 0
-
-        local dir = deltaXZ.Unit
-        local perp = Vector3.new(-dir.Z, 0, dir.X)
-
-        self:UpdateJitter(dt)
-
-        local step = KILLALL_MOVE_SPEED * dt
-        local travel = math.min(step, math.max(0, hDist - trigger))
-
-        local maxJitterByDistance = math.sqrt(math.max(0, travel * (2 * hDist - travel))) * 0.85
-        local jitterFactor = math.clamp((hDist - trigger) / 8, 0, 1)
-        local desiredJitter = self.jitterCurrent * jitterFactor
-        local actualJitter = math.clamp(desiredJitter, -maxJitterByDistance, maxJitterByDistance)
-
-        local baseX = myPos.X + dir.X * travel
-        local baseZ = myPos.Z + dir.Z * travel
-        local newX = baseX + perp.X * actualJitter
-        local newZ = baseZ + perp.Z * actualJitter
-
-        local floorY = self:GetPlatformFloorY(targetRoot)
-        local newY
-        if floorY then
-            newY = floorY - KILLALL_UNDERGROUND_DEPTH
-        else
-            newY = myPos.Y
-        end
-
-        local newPos = Vector3.new(newX, newY, newZ)
-        local lookTarget = Vector3.new(targetPos.X, newPos.Y, targetPos.Z)
-        local newCFrame = CFrame.lookAt(newPos, lookTarget)
-
-        pcall(function()
-            myRoot.CFrame = newCFrame
-            myRoot.AssemblyLinearVelocity = Vector3.zero
-            myRoot.AssemblyAngularVelocity = Vector3.zero
-        end)
-    end
-
-    function KillAll:CanStickToTarget(myRoot, targetRoot)
-        if not targetRoot or not targetRoot.Parent then return false end
-
-        local targetPlayer = Players:GetPlayerFromCharacter(targetRoot.Parent)
-        if not targetPlayer or not esEnemigoValido(targetPlayer) then return false end
-
-        local targetHum = targetRoot.Parent:FindFirstChildOfClass("Humanoid")
-        if not targetHum or targetHum.Health <= 0 then return false end
-
-        local distHorizontal = (Vector3.new(myRoot.Position.X, 0, myRoot.Position.Z) - Vector3.new(targetRoot.Position.X, 0, targetRoot.Position.Z)).Magnitude
-        if distHorizontal > KILLALL_STICK_MAX_DISTANCE then return false end
-
-        return true
-    end
-
-    function KillAll:StickToTarget(myRoot, targetRoot)
-        local targetPos = targetRoot.Position
-        local targetHum = targetRoot.Parent and targetRoot.Parent:FindFirstChildOfClass("Humanoid")
-        local onGround  = targetHum and targetHum.FloorMaterial ~= Enum.Material.Air
-
-        if targetRoot ~= self.lastStickTarget then
-            self.lastStickTarget = targetRoot
-            self.targetFloor     = nil
-        end
-
-        if onGround or not self.targetFloor then
-            self.targetFloor = self:GetFloorY(targetRoot)
-        end
-
-        local myPos = myRoot.Position
-        local dir = Vector3.new(myPos.X - targetPos.X, 0, myPos.Z - targetPos.Z)
-        if dir.Magnitude < 0.05 then
-            dir = Vector3.new(0, 0, 1)
-        else
-            dir = dir.Unit
-        end
-
-        local x = targetPos.X + dir.X * KILLALL_APPROACH_DISTANCE
-        local z = targetPos.Z + dir.Z * KILLALL_APPROACH_DISTANCE
-
-        local inRange = self:IsInKnifeRange(myRoot, targetRoot)
-        local y
-        if inRange and not self.forceDescent then
-            y = myPos.Y
-        else
-            y = self.targetFloor - KILLALL_HEIGHT_OFFSET
-            if inRange then
-                self.forceDescent = false
-            end
-        end
-
-        pcall(function()
-            myRoot.CFrame = CFrame.new(x, y, z) * CFrame.Angles(math.rad(KILLALL_PITCH_DEGREES), 0, 0)
-            myRoot.AssemblyLinearVelocity  = Vector3.zero
-            myRoot.AssemblyAngularVelocity = Vector3.zero
-        end)
-    end
-
-    function KillAll:CheckEnemyHealth(targetRoot)
-        local targetHum = targetRoot.Parent and targetRoot.Parent:FindFirstChildOfClass("Humanoid")
-        if not targetHum then return false end
-
-        local currentHealth = targetHum.Health
-
-        if self.lastEnemyHealth == nil then
-            self.lastEnemyHealth = currentHealth
-            self.lastHealthChangeTime = os.clock()
-            return false
-        end
-
-        if currentHealth < self.lastEnemyHealth then
-            self.lastEnemyHealth = currentHealth
-            self.lastHealthChangeTime = os.clock()
-            return false
-        end
-
-        if (os.clock() - self.lastHealthChangeTime) >= KILLALL_HEALTH_STALL_TIME then
-            return true
-        end
-
-        return false
-    end
-
-    function KillAll:Update(dt)
-        if not self:IsInMatch() then
-            self:ResetState()
-            self.currentTarget = nil
-            self.lockedTargetPlayer = nil
-            self.lastStickTarget = nil
-            self.lastFloorTarget = nil
-            self.targetFloorY = nil
-            return
-        end
-
-        local myRoot = self:GetRoot(player)
-        if not myRoot then
-            self:ResetState()
-            self.currentTarget = nil
-            self.lockedTargetPlayer = nil
-            return
-        end
-
-        if KILLALL_REQUIRE_KNIFE then
-            local knife, equipada = self:FindKnife()
-            if not knife then
-                local humNoKnife = self:GetHumanoid(player)
-                if humNoKnife and humNoKnife.PlatformStand then
-                    pcall(function() humNoKnife.PlatformStand = false end)
-                end
-                self.sticking = false
-                self.lastStickTarget = nil
-                self.inKnifeRangeNow = false
-                return
-            end
-            if not equipada then
-                self:EquipKnife()
-            end
-        end
-
-        if self.lastStickTargetHum then
-            local hum = self.lastStickTargetHum
-            if not hum.Parent or hum.Health <= 0 then
-                self:HideBelowMap()
-                self.inKnifeRangeNow      = false
-                self.forceDescent         = false
-                self.lastStickTargetHum   = nil
-                self.lastStickTarget      = nil
-                self.sticking             = false
-                self.stickingStartTime    = 0
-                self.lastEnemyHealth      = nil
-                self.lastHealthChangeTime = 0
-                self.targetFloor          = nil
-                self.killActivated        = false
-                self.validFrames          = 0
-                self.lastSetCFrame        = nil
-                return
-            end
-        end
-
-        if self.hiding then
-            if os.clock() >= self.hidingUntil then
-                self.hiding = false
-            else
-                pcall(function()
-                    myRoot.AssemblyLinearVelocity  = Vector3.zero
-                    myRoot.AssemblyAngularVelocity = Vector3.zero
-                end)
-                return
-            end
-        end
-
-        if self:IsFallingIntoVoid(myRoot) then
-            self:ForceReturnToSafe(myRoot)
-            self:ResetState()
-            self.currentTarget = nil
-            self.lockedTargetPlayer = nil
-            self.lastStickTarget = nil
-            local hum = self:GetHumanoid(player)
-            if hum then
-                pcall(function() hum.PlatformStand = false end)
-            end
-            return
-        end
-
-        local target = self:GetClosestEnemy()
-
-        if target then
-            self.currentTarget      = target
-            self.lastTargetSeenTime = os.clock()
-        end
-
-        if not target then
-            local justLostTarget = (os.clock() - (self.lastTargetSeenTime or 0)) < KILLALL_TARGET_GRACE_TIME
-            local isUnderground  = self.safePosition and myRoot.Position.Y < (self.safePosition.Y - 2)
-
-            if justLostTarget and isUnderground then
-                pcall(function()
-                    myRoot.AssemblyLinearVelocity  = Vector3.zero
-                    myRoot.AssemblyAngularVelocity = Vector3.zero
-                end)
-                return
-            end
-
-            self:ReturnToSafePosition(myRoot)
-            self:ResetState()
-            self.currentTarget = nil
-            self.lockedTargetPlayer = nil
-            self.lastStickTarget = nil
-            self.lastFloorTarget = nil
-            self.targetFloorY = nil
-            if self.safePosition then
-                local hum = self:GetHumanoid(player)
-                if hum then
-                    pcall(function() hum.PlatformStand = false end)
-                end
-            end
-            return
-        end
-
-        self:DisableCollisions()
-
-        if self.lastStickTarget then
-            local inRange = self:IsInKnifeRange(myRoot, self.lastStickTarget)
-            if inRange and not self.inKnifeRangeNow then
-                self.swingAccumulator = KILLALL_SWING_INTERVAL
-                self.inKnifeRangeNow = true
-            elseif not inRange then
-                self.inKnifeRangeNow = false
-            end
-        end
-
-        self:SwingKnife(dt or 0)
-
-        local hum = self:GetHumanoid(player)
-        if hum and not hum.PlatformStand then
-            pcall(function() hum.PlatformStand = true end)
-        end
-
-        if self.safePosition and myRoot.Position.Y >= (self.safePosition.Y - KILLALL_SAFE_GROUND_THRESHOLD) then
-            self.safePosition = Vector3.new(myRoot.Position.X, self.safePosition.Y, myRoot.Position.Z)
-        end
-
-        if not self.sticking and not KILLALL_INSTANT_MODE then
-            self:ForceUnderground(myRoot, target)
-        end
-
-        if self.sticking then
-            local lostTarget  = (target ~= self.lastStickTarget)
-            local timedOut    = (os.clock() - self.stickingStartTime) > KILLALL_STICK_MAX_TIME
-            local cannotStick = not self:CanStickToTarget(myRoot, target)
-            local cannotKill  = self:CheckEnemyHealth(target)
-
-            if lostTarget or timedOut or cannotStick or cannotKill then
-                self.sticking             = false
-                self.stickingStartTime    = 0
-                self.lastEnemyHealth      = nil
-                self.lastHealthChangeTime = 0
-                self.targetFloor          = nil
-                self.inKnifeRangeNow      = false
-                self.forceDescent         = false
-                self.killActivated        = false
-                self.validFrames          = 0
-                self.lastSetCFrame        = nil
-
-                if lostTarget then
-                    self.lastStickTarget = nil
-                end
-            else
-                self:StickToTarget(myRoot, target)
-                return
-            end
-        end
-
-        self:ApproachTarget(myRoot, target, dt or 0)
-    end
-
-    function KillAll:IsInMatch()
-        return IsInMatchStrict()
-    end
-
-    function KillAll:Start()
-        if self.running then return end
-        self.running = true
-        self.swingAccumulator      = 0
-        self.sticking              = false
-        self.stickingStartTime     = 0
-        self.lastEnemyHealth       = nil
-        self.lastHealthChangeTime  = 0
-        self.lastTargetSeenTime    = 0
-        self.currentTarget         = nil
-        self.lockedTargetPlayer    = nil
-        self.lastStickTarget       = nil
-        self.lastStickTargetHum    = nil
-        self.hiding                = false
-        self.hidingUntil           = 0
-        self.targetFloor           = nil
-        self.targetFloorY          = nil
-        self.lastFloorTarget       = nil
-        self.inKnifeRangeNow       = false
-        self.forceDescent          = false
-        self.jitterSide            = 1
-        self.jitterCurrent         = 0
-        self.jitterNextSwitch      = 0
-        self.lastSetCFrame         = nil
-        self.validFrames           = 0
-        self.killActivated         = false
-        self.crossRoot             = nil
-        self.equipAt               = 0
-
-        local myRoot = self:GetRoot(player)
-        if myRoot then
-            local params = RaycastParams.new()
-            params.FilterType = Enum.RaycastFilterType.Exclude
-            params.FilterDescendantsInstances = { player.Character }
-
-            local origin = myRoot.Position + Vector3.new(0, 5, 0)
-            local result = workspace:Raycast(origin, Vector3.new(0, -500, 0), params)
-
-            if result then
-                self.safePosition = Vector3.new(myRoot.Position.X, result.Position.Y + 3, myRoot.Position.Z)
-            else
-                self.safePosition = myRoot.Position
-            end
-        else
-            self.safePosition = nil
-        end
-
-        self.connections:Add(RunService.Heartbeat:Connect(function(dt)
-            if not self.running then return end
-            self:Update(dt)
-        end))
-
-        self.connections:Add(player.CharacterAdded:Connect(function()
-            table.clear(self.savedCollisions)
-            self.sticking              = false
-            self.safePosition          = nil
-            self.stickingStartTime     = 0
-            self.lastEnemyHealth       = nil
-            self.lastHealthChangeTime  = 0
-            self.lastTargetSeenTime    = 0
-            self.currentTarget         = nil
-            self.lockedTargetPlayer    = nil
-            self.lastStickTarget       = nil
-            self.lastStickTargetHum    = nil
-            self.hiding                = false
-            self.hidingUntil           = 0
-            self.targetFloor           = nil
-            self.targetFloorY          = nil
-            self.lastFloorTarget       = nil
-            self.inKnifeRangeNow       = false
-            self.forceDescent          = false
-            self.jitterSide            = 1
-            self.jitterCurrent         = 0
-            self.jitterNextSwitch      = 0
-            self.lastSetCFrame         = nil
-            self.validFrames           = 0
-            self.killActivated         = false
-            self.crossRoot             = nil
-            self.equipAt               = 0
-        end))
-    end
-
-    function KillAll:Stop()
-        if not self.running then return end
-
-        local myRoot = self:GetRoot(player)
-        if myRoot and self.safePosition then
-            pcall(function()
-                myRoot.CFrame = CFrame.new(self.safePosition)
-                myRoot.AssemblyLinearVelocity  = Vector3.zero
-                myRoot.AssemblyAngularVelocity = Vector3.zero
-            end)
-        end
-
-        self.running = false
-        self.connections:Cleanup()
-        self.connections = ConnectionManager.new()
-        self:ResetState()
-        self.currentTarget      = nil
-        self.lockedTargetPlayer = nil
-        self.lastStickTarget    = nil
-        self.lastStickTargetHum = nil
-        self.hiding             = false
-        self.hidingUntil        = 0
-        self.inKnifeRangeNow    = false
-        self.forceDescent       = false
-        self.killActivated      = false
-        self.targetFloorY       = nil
-        self.lastFloorTarget    = nil
-        self.crossRoot          = nil
-    end
-
-    KillAllInstance2 = KillAll.new()
-
-    CombatTab:Section({ Title = "Kill All" })
-
-    CombatTab:Toggle({
-        Title = "KILL ALL [CUCHILLO]",
-        Desc = "Automated knife run against the other team.",
-        Value = false,
-        Callback = function(enabled)
-            KillAllEnabled = enabled == true
-            if enabled then
-                KillAllInstance2:Start()
-            else
-                KillAllInstance2:Stop()
-            end
-            if uzRefreshTargetMonitor then
-                uzRefreshTargetMonitor()
-            end
-        end,
-    })
-end
-
-
-local Pov = Window:Tab({ Title = "Pov", Icon = "pov" })
-
-local Overlay = Pov:Section({ Title = "On-screen overlay" })
-Overlay:Toggle({ Title = "FPS and ping", Desc = "Small live counter on screen.", Pref = "counter" })
-Overlay:Dropdown({ Title = "Position", Values = { "Top Left", "Top Center", "Top Right" }, Pref = "counterPosition" })
-
-local Backdrop = Pov:Section({ Title = "Window backdrop" })
-Backdrop:Dropdown({ Title = "Artwork", Values = { "None", "Team Art I", "Team Art II", "Custom" }, Pref = "backdrop" })
-Backdrop:Input({ Title = "Custom image", Desc = "Asset ID or direct image URL, used by Custom.", Placeholder = "ID or https://", Pref = "backdropId" })
-Backdrop:Slider({ Title = "Art intensity", Min = 0, Max = 40, Suffix = "%", Pref = "backdropStrength" })
-Backdrop:Slider({ Title = "Window transparency", Min = 0, Max = 30, Suffix = "%", Pref = "transparency" })
-
-local Settings = Window:Tab({ Title = "Settings", Icon = "settings" })
-
-local Appearance = Settings:Section({ Title = "Appearance" })
-Appearance:Dropdown({ Title = "Accent", Values = { "Cold Cyan", "Steel Blue", "Emerald" }, Pref = "accent" })
-Appearance:Slider({ Title = "Interface scale", Min = 70, Max = 130, Step = 5, Suffix = "%", OnRelease = true, Pref = "scale" })
-Appearance:Toggle({ Title = "Compact sidebar", Desc = "Icons only.", Pref = "compact" })
-
-local Behaviour = Settings:Section({ Title = "Behaviour" })
-Behaviour:Toggle({ Title = "Animations", Pref = "animations" })
-Behaviour:Toggle({ Title = "Notifications", Pref = "notifications" })
-if Window.HasKeyboard then
-	Behaviour:Keybind({ Title = "Show / hide key", Pref = "key" })
-	Behaviour:Button({ Title = "Hide interface", Text = "Hide", Callback = function() Window:Hide() end })
-end
-
-local Layout = Settings:Section({ Title = "Layout and defaults" })
-Layout:Button({ Title = "Center window", Text = "Center", Callback = function() Window:Center() end })
-Layout:Button({ Title = "Reset floating panel", Text = "Reset", Callback = function() Window:ResetBadge() end })
-Layout:Button({
-	Title = "Restore defaults",
-	Desc = "Interface preferences only.",
-	Text = "Restore",
-	Variant = "Danger",
-	Callback = function()
-		Window:ResetSettings()
-		Window:Notify({ Title = "Defaults restored", Type = "success" })
-	end,
-})
-
-local About = Window:Tab({ Title = "About", Icon = "about" })
-
-local Project = About:Section({ Title = "Obscura AE" })
-Project:Paragraph({ Title = "Interface " .. Library.Version, Content = "Built for Obscura AE by 7.dui and sanoxx." })
-Project:Paragraph({ Title = "Window controls", Content = "Minimize leaves a movable panel. Hide removes everything until the key is pressed. Close unloads and turns active functions off." })
-Project:Copy({ Title = "Server ID", Text = tostring(game.JobId) })
-
-local Community = About:Section({ Title = "Discord" })
-Community:Image({ Image = DISCORD_IMAGE, Color = Color3.fromRGB(88, 101, 242), Height = 92 })
-Community:Copy({ Title = "discord.gg/3Eyam42gNQ", Text = DISCORD_LINK })
-
-Window:Finish()
-
-task.spawn(function()
-	local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, game.PlaceId)
-	if not Window.Destroyed then
-		gameName:SetText(ok and info.Name or "Not available")
-	end
-end)
-
-task.spawn(function()
-	while not Window.Destroyed do
-		playerCount:Set(#Players:GetPlayers() .. "/" .. Players.MaxPlayers)
-		localTime:Set(os.date("%I:%M:%S %p"))
-		task.wait(1)
-	end
-end)
+    local KILL
