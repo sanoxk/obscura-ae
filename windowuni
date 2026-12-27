@@ -10,24 +10,24 @@ local Library = { Version = "3.0.0" }
 
 local rgb = Color3.fromRGB
 local C = {
-	bg = rgb(15, 17, 20),
-	surface = rgb(20, 22, 26),
-	raised = rgb(26, 29, 34),
-	line = rgb(44, 49, 57),
-	text = rgb(206, 210, 216),
-	muted = rgb(138, 145, 155),
-	faint = rgb(96, 102, 112),
-	accent = rgb(122, 152, 163),
-	accentDeep = rgb(49, 66, 74),
-	emerald = rgb(116, 148, 136),
-	warn = rgb(166, 150, 116),
-	danger = rgb(164, 118, 118),
+	bg = rgb(14, 16, 19),
+	surface = rgb(20, 23, 28),
+	raised = rgb(28, 32, 39),
+	line = rgb(40, 46, 55),
+	text = rgb(230, 234, 239),
+	muted = rgb(150, 160, 173),
+	faint = rgb(99, 108, 120),
+	accent = rgb(111, 191, 208),
+	accentDeep = rgb(42, 92, 104),
+	emerald = rgb(93, 181, 154),
+	warn = rgb(203, 174, 110),
+	danger = rgb(201, 122, 122),
 }
 
 local ACCENTS = {
-	["Cold Cyan"] = { rgb(122, 152, 163), rgb(49, 66, 74) },
-	["Steel Blue"] = { rgb(128, 143, 168), rgb(52, 61, 80) },
-	["Emerald"] = { rgb(116, 148, 136), rgb(46, 67, 59) },
+	["Cold Cyan"] = { rgb(111, 191, 208), rgb(42, 92, 104) },
+	["Steel Blue"] = { rgb(134, 165, 204), rgb(54, 74, 104) },
+	["Emerald"] = { rgb(93, 181, 154), rgb(36, 90, 76) },
 }
 
 local DEFAULTS = {
@@ -45,36 +45,24 @@ local DEFAULTS = {
 	key = "Insert",
 }
 
-local ICON_SOURCE = "https://raw.githubusercontent.com/Footagesus/Icons/46d30c19ba7bc601d6ec794a48dc3a89568b1eec/lucide/dist/Icons.lua"
-
-local ICON_NAMES = {
-	home = "house",
-	cheats = "crosshair",
-	pov = "eye",
-	settings = "settings",
-	about = "info",
-	minimize = "minus",
-	maximize = "maximize-2",
-	restore = "minimize-2",
-	close = "x",
-	chevron = "chevron-down",
-	success = "circle-check",
-	info = "info",
-	warning = "triangle-alert",
-	error = "circle-x",
+local ICONS = {
+	home = { l = { { 2, 7, 8, 2 }, { 8, 2, 14, 7 }, { 3.5, 6, 3.5, 14 }, { 12.5, 6, 12.5, 14 }, { 3.5, 14, 12.5, 14 } } },
+	cheats = { l = { { 8, 0.5, 8, 4 }, { 8, 12, 8, 15.5 }, { 0.5, 8, 4, 8 }, { 12, 8, 15.5, 8 } }, o = { { 8, 8, 5 } } },
+	pov = { l = { { 1, 8, 4.5, 4 }, { 4.5, 4, 11.5, 4 }, { 11.5, 4, 15, 8 }, { 15, 8, 11.5, 12 }, { 11.5, 12, 4.5, 12 }, { 4.5, 12, 1, 8 } }, d = { { 8, 8, 2 } } },
+	up = { l = { { 3, 10.5, 8, 5.5 }, { 8, 5.5, 13, 10.5 } } },
+	down = { l = { { 3, 5.5, 8, 10.5 }, { 8, 10.5, 13, 5.5 } } },
+	settings = { l = { { 2, 4, 14, 4 }, { 2, 8, 14, 8 }, { 2, 12, 14, 12 } }, d = { { 10, 4, 2 }, { 5, 8, 2 }, { 11, 12, 2 } } },
+	about = { l = { { 8, 7.5, 8, 11.5 } }, o = { { 8, 8, 6.5 } }, d = { { 8, 4.8, 1 } } },
+	minimize = { l = { { 3, 8, 13, 8 } } },
+	maximize = { l = { { 3, 3, 13, 3 }, { 13, 3, 13, 13 }, { 13, 13, 3, 13 }, { 3, 13, 3, 3 } } },
+	restore = { l = { { 3, 6, 10, 6 }, { 10, 6, 10, 13 }, { 10, 13, 3, 13 }, { 3, 13, 3, 6 }, { 6, 3, 13, 3 }, { 13, 3, 13, 10 } } },
+	close = { l = { { 4, 4, 12, 12 }, { 12, 4, 4, 12 } } },
+	chevron = { l = { { 4, 6, 8, 10 }, { 8, 10, 12, 6 } } },
+	success = { l = { { 3, 8.5, 6.5, 12 }, { 6.5, 12, 13, 4.5 } } },
+	info = { l = { { 8, 7, 8, 13 } }, d = { { 8, 3.5, 1.3 } } },
+	warning = { l = { { 8, 3, 8, 9.5 } }, d = { { 8, 13, 1.3 } } },
+	error = { l = { { 4, 4, 12, 12 }, { 12, 4, 4, 12 } } },
 }
-
-local Lucide = {}
-do
-	local ok, result = pcall(function()
-		return loadstring(game:HttpGet(ICON_SOURCE))()
-	end)
-	if ok and type(result) == "table" then
-		Lucide = result
-	else
-		warn("[Obscura] icons: " .. tostring(result))
-	end
-end
 
 local function make(class, props, parent)
 	local object = Instance.new(class)
@@ -155,16 +143,73 @@ local function wrapped(value, size, color, parent, order)
 end
 
 local function icon(name, size, color, parent)
-	local image = make("ImageLabel", {
-		Size = UDim2.fromOffset(size, size),
-		BackgroundTransparency = 1,
-		Image = Lucide[ICON_NAMES[name] or ICON_NAMES.about] or "",
-		ImageColor3 = color,
-	}, parent)
-	local function setColor(value)
-		image.ImageColor3 = value
+	local holder = frame({ Size = UDim2.fromOffset(size, size) }, parent)
+	local parts = {}
+	local data = ICONS[name] or ICONS.about
+	local unit = size / 16
+	local weight = math.max(1.3, 1.5 * unit)
+	local function dot(x, y, width, height)
+		local part = make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(x * unit, y * unit),
+			Size = UDim2.fromOffset(width, height),
+			BackgroundColor3 = color,
+		}, holder)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, part)
+		return part
 	end
-	return image, setColor
+	for _, l in ipairs(data.l or {}) do
+		local dx, dy = l[3] - l[1], l[4] - l[2]
+		local part = dot((l[1] + l[3]) / 2, (l[2] + l[4]) / 2, math.sqrt(dx * dx + dy * dy) * unit + weight * 0.6, weight)
+		part.Rotation = math.deg(math.atan2(dy, dx))
+		table.insert(parts, part)
+	end
+	for _, d in ipairs(data.d or {}) do
+		table.insert(parts, dot(d[1], d[2], d[3] * 2 * unit, d[3] * 2 * unit))
+	end
+	local rings = {}
+	for _, o in ipairs(data.o or {}) do
+		local ring = dot(o[1], o[2], o[3] * 2 * unit, o[3] * 2 * unit)
+		ring.BackgroundTransparency = 1
+		table.insert(rings, stroke(ring, color))
+		rings[#rings].Thickness = weight
+	end
+	local function setColor(value)
+		for _, part in ipairs(parts) do
+			part.BackgroundColor3 = value
+		end
+		for _, ring in ipairs(rings) do
+			ring.Color = value
+		end
+	end
+	return holder, setColor
+end
+
+local function mark(size, parent)
+	local box = make("Frame", { Size = UDim2.fromOffset(size, size), BackgroundColor3 = C.raised }, parent)
+	corner(box, math.floor(size * 0.28))
+	local edge = stroke(box, C.line)
+	local disc = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.48, 0.52),
+		Size = UDim2.fromScale(0.64, 0.64),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+	}, box)
+	make("UICorner", { CornerRadius = UDim.new(1, 0) }, disc)
+	local gradient = make("UIGradient", { Rotation = 120 }, disc)
+	local shade = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.62, 0.41),
+		Size = UDim2.fromScale(0.52, 0.52),
+		BackgroundColor3 = C.raised,
+	}, box)
+	make("UICorner", { CornerRadius = UDim.new(1, 0) }, shade)
+	local function paint()
+		gradient.Color = ColorSequence.new(C.accent, C.accentDeep)
+		edge.Color = C.line
+	end
+	paint()
+	return box, paint
 end
 
 local function isPress(input)
@@ -406,20 +451,38 @@ function Library:CreateWindow(config)
 
 	local header = frame({ Size = UDim2.new(1, 0, 0, 54), ZIndex = 2 }, main)
 	local dragZone = frame({ Size = UDim2.new(1, -112, 1, 0), Active = true }, header)
-	label(config.Title or "OBSCURA", 13, C.text, Enum.Font.Michroma, header, {
-		Position = UDim2.fromOffset(16, 11),
-		Size = UDim2.fromOffset(180, 18),
+	local headMark, paintHeadMark = mark(30, header)
+	headMark.Position = UDim2.fromOffset(14, 12)
+	paint(paintHeadMark)
+	local wordmark = label("", 13, C.text, Enum.Font.Michroma, header, {
+		Position = UDim2.fromOffset(54, 11),
+		Size = UDim2.fromOffset(170, 18),
+		RichText = true,
+		TextTruncate = Enum.TextTruncate.None,
 	})
+	paint(function()
+		wordmark.Text = (config.Title or "OBSCURA") .. ' <font color="#' .. C.accent:ToHex() .. '">' .. (config.Edition or "AE") .. "</font>"
+	end)
 	local author = label(config.Author or "", 11, C.faint, Enum.Font.Gotham, header, {
-		Position = UDim2.fromOffset(16, 31),
+		Position = UDim2.fromOffset(54, 30),
 		Size = UDim2.fromOffset(150, 14),
 	})
 	local status = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -118, 0, 16), Size = UDim2.fromOffset(92, 22), BackgroundColor3 = C.surface }, header)
 	corner(status, 11)
 	stroke(status)
-	local statusText = label("Idle", 11, C.muted, Enum.Font.GothamMedium, status, { Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 0, 16), TextXAlignment = Enum.TextXAlignment.Center })
+	local statusDot = make("Frame", { Position = UDim2.fromOffset(9, 8), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = C.faint }, status)
+	corner(statusDot, 3)
+	local statusText = label("Idle", 11, C.muted, Enum.Font.GothamMedium, status, { Position = UDim2.fromOffset(21, 3), Size = UDim2.new(1, -26, 0, 16) })
 
-	make("Frame", { Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.line }, header)
+	local rule = make("Frame", { Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.new(1, 1, 1) }, header)
+	local ruleGradient = make("UIGradient", {}, rule)
+	paint(function()
+		ruleGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, C.accent),
+			ColorSequenceKeypoint.new(0.3, C.line),
+			ColorSequenceKeypoint.new(1, C.line),
+		})
+	end)
 
 	local function updateStatus()
 		local active = 0
@@ -429,7 +492,8 @@ function Library:CreateWindow(config)
 			end
 		end
 		statusText.Text = active > 0 and (active .. " active") or "Idle"
-		statusText.TextColor3 = active > 0 and C.emerald or C.muted
+		statusText.TextColor3 = active > 0 and C.text or C.muted
+		statusDot.BackgroundColor3 = active > 0 and C.emerald or C.faint
 	end
 
 	local function windowButton(offset, name, callback, hoverColor)
@@ -460,6 +524,11 @@ function Library:CreateWindow(config)
 	make("Frame", { Position = UDim2.new(1, -1, 0, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = C.line }, rail)
 	local selector = make("Frame", { Position = UDim2.fromOffset(8, 10), Size = UDim2.new(1, -16, 0, 36), BackgroundColor3 = C.surface, Visible = false }, rail)
 	corner(selector, 8)
+	local selectorBar = make("Frame", { Position = UDim2.fromOffset(0, 9), Size = UDim2.fromOffset(2, 18), BackgroundColor3 = C.accent }, selector)
+	corner(selectorBar, 1)
+	paint(function()
+		selectorBar.BackgroundColor3 = C.accent
+	end)
 	local content = frame({ Position = UDim2.fromOffset(140, 54), Size = UDim2.new(1, -140, 1, -54), ClipsDescendants = true, ZIndex = 2 }, main)
 
 	local toasts = frame({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -10), Size = UDim2.new(0, 264, 1, -20), ZIndex = 20 }, gui)
@@ -471,14 +540,16 @@ function Library:CreateWindow(config)
 			return
 		end
 		options = options or {}
-		local kind = ICON_NAMES[options.Type] and options.Type or "info"
+		local kind = ICONS[options.Type] and options.Type or "info"
 		local color = ({ success = C.emerald, warning = C.warn, error = C.danger })[kind] or C.accent
 		local holder = frame({ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, toasts)
 		local card = make("Frame", { Position = UDim2.fromOffset(280, 0), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.surface }, holder)
 		corner(card, 9)
 		stroke(card)
-		icon(kind, 16, color, card).Position = UDim2.fromOffset(12, 11)
-		local body = frame({ Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -48, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, card)
+		local badge = make("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = color, BackgroundTransparency = 0.85 }, card)
+		corner(badge, 7)
+		icon(kind, 12, color, badge).Position = UDim2.fromOffset(6, 6)
+		local body = frame({ Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -52, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, card)
 		list(body, 2)
 		padding(body, 0, 0, 9, 7)
 		label(options.Title or "Obscura", 12, C.text, Enum.Font.GothamBold, body, { LayoutOrder = 1 })
@@ -486,7 +557,7 @@ function Library:CreateWindow(config)
 			wrapped(string.sub(tostring(options.Content), 1, 180), 11, C.muted, body, 2)
 		end
 		local duration = math.max(1, tonumber(options.Duration) or 3)
-		local timer = make("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = color, BackgroundTransparency = 0.65, LayoutOrder = 3 }, body)
+		local timer = make("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = color, BackgroundTransparency = 0.4, LayoutOrder = 3 }, body)
 		local closed = false
 		local function dismiss()
 			if closed or self.Destroyed then
@@ -512,12 +583,18 @@ function Library:CreateWindow(config)
 		task.delay(duration, dismiss)
 	end
 
-	local badge = make("TextButton", { Name = "Badge", Size = UDim2.fromOffset(128, 44), BackgroundColor3 = C.surface, Text = "", Visible = false, ZIndex = 10 }, gui)
+	local badge = make("TextButton", { Name = "Badge", Size = UDim2.fromOffset(138, 44), BackgroundColor3 = C.surface, Text = "", Visible = false, ZIndex = 10 }, gui)
 	corner(badge, 12)
-	stroke(badge)
+	local badgeEdge = stroke(badge, C.accent, 0.5)
 	local badgeScale = make("UIScale", {}, badge)
-	label("OBSCURA", 10, C.text, Enum.Font.Michroma, badge, { Position = UDim2.fromOffset(14, 8), Size = UDim2.fromOffset(104, 14) })
-	label("Tap to restore", 10, C.muted, Enum.Font.Gotham, badge, { Position = UDim2.fromOffset(14, 23), Size = UDim2.fromOffset(104, 13) })
+	local badgeMark, paintBadgeMark = mark(30, badge)
+	badgeMark.Position = UDim2.fromOffset(7, 7)
+	paint(paintBadgeMark)
+	paint(function()
+		badgeEdge.Color = C.accent
+	end)
+	label("OBSCURA", 10, C.text, Enum.Font.Michroma, badge, { Position = UDim2.fromOffset(45, 8), Size = UDim2.fromOffset(88, 14) })
+	label("Tap to restore", 10, C.muted, Enum.Font.Gotham, badge, { Position = UDim2.fromOffset(45, 23), Size = UDim2.fromOffset(88, 13) })
 
 	local function placeBadge(x, y)
 		local size = screen()
@@ -554,7 +631,8 @@ function Library:CreateWindow(config)
 		content.Position = UDim2.fromOffset(railWidth, 54)
 		content.Size = UDim2.new(1, -railWidth, 1, -54)
 		author.Visible = width >= 470
-		status.Visible = width >= 470
+		status.Size = UDim2.fromOffset(width < 470 and 24 or 92, 22)
+		statusText.Visible = width >= 470
 		toasts.Size = UDim2.new(0, math.min(264, size.X - 20), 1, -20)
 		for _, hook in ipairs(layoutHooks) do
 			hook(compact, width - railWidth)
@@ -1019,7 +1097,7 @@ function Library:CreateWindow(config)
 		corner(knob, 6)
 		local function render()
 			tween(track, 0.18, { BackgroundColor3 = value and C.accentDeep or C.bg })
-			tween(edge, 0.18, { Color = value and C.accentDeep or C.line })
+			tween(edge, 0.18, { Color = value and C.accent or C.line })
 			tween(knob, 0.2, { Position = UDim2.fromOffset(value and 19 or 3, 3), BackgroundColor3 = value and C.text or C.faint })
 		end
 		paint(render)
@@ -1360,16 +1438,22 @@ function Library:CreateWindow(config)
 		local player = Players.LocalPlayer
 		local parts = newRow(self, { Title = "" }, 0, false)
 		parts.title.Visible = false
-		local card = frame({ Size = UDim2.new(1, 0, 0, 72), LayoutOrder = 3 }, parts.column)
+		local card = frame({ Size = UDim2.new(1, 0, 0, 86), LayoutOrder = 3 }, parts.column)
 		local avatar = make("ImageLabel", { Position = UDim2.fromOffset(2, 4), Size = UDim2.fromOffset(64, 64), BackgroundColor3 = C.raised, Image = "rbxthumb://type=AvatarHeadShot&id=" .. player.UserId .. "&w=150&h=150" }, card)
 		make("UICorner", { CornerRadius = UDim.new(1, 0) }, avatar)
-		stroke(avatar)
+		local ring = stroke(avatar, C.accent, 0.25)
 		local dot = make("Frame", { Position = UDim2.fromOffset(52, 54), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = C.emerald }, card)
 		corner(dot, 6)
 		stroke(dot, C.surface).Thickness = 2
 		label(player.DisplayName, 17, C.text, Enum.Font.GothamBold, card, { Position = UDim2.fromOffset(80, 6), Size = UDim2.new(1, -82, 0, 22) })
 		label("@" .. player.Name, 12, C.muted, Enum.Font.Gotham, card, { Position = UDim2.fromOffset(80, 28), Size = UDim2.new(1, -82, 0, 16) })
-		local state = label(o.Status or "Session active", 11, C.emerald, Enum.Font.GothamMedium, card, { Position = UDim2.fromOffset(80, 50), Size = UDim2.new(1, -82, 0, 16) })
+		local tag = label(o.Tag or "OBSCURA AE", 9, C.accent, Enum.Font.Michroma, card, { Position = UDim2.fromOffset(80, 49), Size = UDim2.fromOffset(104, 18), TextXAlignment = Enum.TextXAlignment.Center })
+		corner(tag, 5)
+		local tagEdge = stroke(tag, C.accent, 0.6)
+		local state = label(o.Status or "Session active", 11, C.emerald, Enum.Font.GothamMedium, card, { Position = UDim2.fromOffset(80, 70), Size = UDim2.new(1, -82, 0, 16) })
+		paint(function()
+			ring.Color, tag.TextColor3, tagEdge.Color = C.accent, C.accent, C.accent
+		end)
 		function parts.object:SetStatus(value)
 			state.Text = tostring(value)
 		end
@@ -1401,10 +1485,12 @@ function Library:CreateWindow(config)
 			}) }, shade)
 			label(member.Name, 13, C.text, Enum.Font.Michroma, card, { Position = UDim2.new(0, 12, 1, -48), Size = UDim2.new(1, -24, 0, 18) })
 			label(member.Role, 11, C.muted, Enum.Font.GothamMedium, card, { Position = UDim2.new(0, 12, 1, -29), Size = UDim2.new(1, -24, 0, 15) })
+			local accent = make("Frame", { Position = UDim2.new(0, 12, 1, -8), Size = UDim2.fromOffset(22, 2), BackgroundColor3 = tone }, card)
 			local entry = {}
 			function entry.render(hover)
 				local active = hover or selected == entry
 				tween(edge, 0.18, { Color = active and tone or C.line })
+				tween(accent, 0.25, { Size = active and UDim2.new(1, -24, 0, 2) or UDim2.fromOffset(22, 2) })
 				tween(shade, 0.2, { BackgroundTransparency = active and 0.12 or 0 })
 			end
 			card.MouseEnter:Connect(function()
@@ -1477,10 +1563,14 @@ function Library:CreateWindow(config)
 			end
 			local group = make("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.surface, LayoutOrder = self.sections }, parent)
 			corner(group, 10)
-			stroke(group)
+			stroke(group, C.line, 0.3)
 			list(group, 0)
 			local head = make("TextButton", { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Text = "", LayoutOrder = 1 }, group)
-			local heading = label(string.upper(o.Title or ""), 11, C.muted, Enum.Font.GothamBold, head, { Position = UDim2.fromOffset(14, 9), Size = UDim2.new(1, -44, 0, 16) })
+			local tick = make("Frame", { Position = UDim2.fromOffset(12, 14), Size = UDim2.fromOffset(6, 6), Rotation = 45, BackgroundColor3 = C.accent }, head)
+			paint(function()
+				tick.BackgroundColor3 = C.accent
+			end)
+			local heading = label(string.upper(o.Title or ""), 11, C.muted, Enum.Font.GothamBold, head, { Position = UDim2.fromOffset(26, 9), Size = UDim2.new(1, -56, 0, 16) })
 			local arrow = icon("chevron", 12, C.faint, head)
 			arrow.AnchorPoint = Vector2.new(0.5, 0.5)
 			arrow.Position = UDim2.new(1, -18, 0.5, 0)
@@ -1541,6 +1631,45 @@ function Library:CreateWindow(config)
 			end
 		end
 		return page
+	end
+
+	function Window:FlightPad()
+		local pad = { up = false, down = false }
+		local holder = frame({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.45, 0), Size = UDim2.fromOffset(54, 116), ZIndex = 9 }, gui)
+		list(holder, 8)
+		local held, released, unfocused = {}, nil, nil
+		for index, key in ipairs({ "up", "down" }) do
+			local button = make("TextButton", { Size = UDim2.fromOffset(54, 54), BackgroundColor3 = C.surface, BackgroundTransparency = 0.15, Text = "", LayoutOrder = index }, holder)
+			corner(button, 14)
+			stroke(button, C.accent, 0.5)
+			icon(key, 24, C.text, button).Position = UDim2.fromOffset(15, 15)
+			button.InputBegan:Connect(function(input)
+				if isPress(input) then
+					held[input] = key
+					pad[key] = true
+				end
+			end)
+		end
+		released = connect(UserInputService.InputEnded, function(input)
+			local key = held[input]
+			if not key and input.UserInputType == Enum.UserInputType.MouseButton1 then
+				pad.up, pad.down = false, false
+				table.clear(held)
+			elseif key then
+				held[input] = nil
+				pad[key] = false
+			end
+		end)
+		unfocused = connect(UserInputService.WindowFocusReleased, function()
+			pad.up, pad.down = false, false
+			table.clear(held)
+		end)
+		function pad:Destroy()
+			released:Disconnect()
+			unfocused:Disconnect()
+			holder:Destroy()
+		end
+		return pad
 	end
 
 	local currentTab
@@ -1688,6 +1817,7 @@ function Library:CreateWindow(config)
 	end)
 
 	Window.HasKeyboard = UserInputService.KeyboardEnabled
+	Window.Gui = gui
 	relayout()
 	if env then
 		env.ObscuraWindow = Window
@@ -1711,6 +1841,7 @@ local Library = __Library
 
 local Window = Library:CreateWindow({
 	Title = "OBSCURA",
+	Edition = "AE",
 	Author = "By 7.dui, sanoxx",
 	Backdrops = {
 		["Team Art I"] = RAW .. "fondo.png",
@@ -1731,8 +1862,8 @@ Home:Section({ Title = "Profile", Side = "Full" }):Profile({ Status = "Active on
 
 Home:Section({ Title = "Developers", Side = "Full" }):Team({
 	Members = {
-		{ Name = "7.dui", Role = "Developer Obscura AE", Image = RAW .. "fondo.png", Color = Color3.fromRGB(122, 152, 163) },
-		{ Name = "sanoxx", Role = "Fundador de Obscura AE", Image = RAW .. "Fondo2.png", Color = Color3.fromRGB(116, 148, 136) },
+		{ Name = "7.dui", Role = "Developer Obscura AE", Image = RAW .. "fondo.png", Color = Color3.fromRGB(111, 191, 208) },
+		{ Name = "sanoxx", Role = "Fundador de Obscura AE", Image = RAW .. "Fondo2.png", Color = Color3.fromRGB(93, 181, 154) },
 	},
 })
 
@@ -1745,1430 +1876,644 @@ local localTime = Session:Label({ Title = "Local Time", Value = os.date("%I:%M:%
 
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+
+local settings = {
+	walkSpeed = 32,
+	cframeSpeed = 40,
+	jumpPower = 80,
+	flySpeed = 60,
+	hitboxSize = 8,
+	hitboxInvisible = false,
+	teamCheck = true,
+	fov = 100,
+	espDistance = 2000,
+	espBox = true,
+	espName = true,
+	espHealth = true,
+	espDistanceText = true,
+	espTracer = false,
+	espChams = false,
+}
+
+local ENEMY = Color3.fromRGB(230, 110, 110)
+local FRIEND = Color3.fromRGB(93, 181, 154)
+
+local function getCharacter(target)
+	local model = (target or player).Character
+	if not model then return nil, nil, nil end
+	return model, model:FindFirstChildOfClass("Humanoid"), model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+end
+
+local function humanoidOf()
+	local _, humanoid = getCharacter()
+	return humanoid
+end
+
+local function isFriendly(other)
+	return player.Team ~= nil and other.Team == player.Team
+end
+
+local function feature(signal, step, stop, start)
+	local connection
+	return function(enabled)
+		if connection then
+			connection:Disconnect()
+			connection = nil
+			if stop then stop() end
+		end
+		if enabled then
+			if start then start() end
+			connection = signal:Connect(step)
+		end
+	end
+end
+
+local function override(signal, resolve, values)
+	local target, original
+	local function restore()
+		if target then
+			for key, value in pairs(original) do
+				pcall(function()
+					target[key] = value
+				end)
+			end
+		end
+		target, original = nil, nil
+	end
+	return feature(signal, function()
+		local object = resolve()
+		if not object then return end
+		local wanted = values()
+		if object ~= target then
+			restore()
+			target, original = object, {}
+			for key in pairs(wanted) do
+				original[key] = object[key]
+			end
+		end
+		for key, value in pairs(wanted) do
+			object[key] = value
+		end
+	end, restore)
+end
+
+local setWalkSpeed = override(RunService.Stepped, humanoidOf, function()
+	return { WalkSpeed = settings.walkSpeed }
+end)
+
+local setJumpPower = override(RunService.Stepped, humanoidOf, function()
+	return { UseJumpPower = true, JumpPower = settings.jumpPower }
+end)
+
+local setFov = override(RunService.RenderStepped, function()
+	return workspace.CurrentCamera
+end, function()
+	return { FieldOfView = settings.fov }
+end)
+
+local setFullbright = override(RunService.RenderStepped, function()
+	return Lighting
+end, function()
+	return {
+		Brightness = 2,
+		ClockTime = 14,
+		FogEnd = 100000,
+		GlobalShadows = false,
+		Ambient = Color3.fromRGB(140, 140, 140),
+		OutdoorAmbient = Color3.fromRGB(140, 140, 140),
+	}
+end)
+
+local flying = false
+
+local setCFrameSpeed = feature(RunService.Heartbeat, function(delta)
+	local _, humanoid, root = getCharacter()
+	if humanoid and root and humanoid.Health > 0 and not flying then
+		root.CFrame += humanoid.MoveDirection * (settings.cframeSpeed * delta)
+	end
+end)
+
+local JUMP_LIFT, JUMP_SMOOTH = 45, 14
+local jumpRequested, verticalVelocity, jumpRequestConnection = false, 0, nil
+
+local setInfiniteJump = feature(RunService.Stepped, function(_, delta)
+	local _, humanoid, root = getCharacter()
+	if not humanoid or not root or humanoid.Health <= 0 or flying then return end
+	if jumpRequested and not (UserInputService:IsKeyDown(Enum.KeyCode.Space) or humanoid.Jump) then
+		jumpRequested = false
+	end
+	local target = jumpRequested and JUMP_LIFT or 0
+	verticalVelocity += (target - verticalVelocity) * (1 - math.exp(-JUMP_SMOOTH * delta))
+	if verticalVelocity > 0.5 then
+		root.CFrame += Vector3.new(0, verticalVelocity * delta, 0)
+		local velocity = root.AssemblyLinearVelocity
+		if velocity.Y < 0 then
+			root.AssemblyLinearVelocity = Vector3.new(velocity.X, 0, velocity.Z)
+		end
+	end
+end, function()
+	jumpRequestConnection:Disconnect()
+	jumpRequested, verticalVelocity = false, 0
+end, function()
+	jumpRequestConnection = UserInputService.JumpRequest:Connect(function()
+		jumpRequested = true
+	end)
+end)
+
+local savedCollisions = {}
+
+local setNoclip = feature(RunService.Stepped, function()
+	local model = getCharacter()
+	if not model then return end
+	for _, part in ipairs(model:GetDescendants()) do
+		if part:IsA("BasePart") and part.CanCollide then
+			savedCollisions[part] = true
+			part.CanCollide = false
+		end
+	end
+end, function()
+	for part in pairs(savedCollisions) do
+		if part.Parent then
+			part.CanCollide = true
+		end
+	end
+	table.clear(savedCollisions)
+end)
+
+local controls
+pcall(function()
+	controls = require(player:WaitForChild("PlayerScripts", 5):WaitForChild("PlayerModule", 5)):GetControls()
+end)
+
+local function moveInput(humanoid, camera)
+	if controls then
+		local ok, vector = pcall(controls.GetMoveVector, controls)
+		if ok then return vector end
+	end
+	local look, right = camera.CFrame.LookVector, camera.CFrame.RightVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude < 0.01 then return Vector3.zero end
+	local move = humanoid.MoveDirection
+	return Vector3.new(move:Dot(right), 0, -move:Dot(flat.Unit))
+end
+
+local flight, flightPad
+
+local function releaseFlight()
+	if not flight then return end
+	flight.mover:Destroy()
+	flight.aligner:Destroy()
+	flight.attachment:Destroy()
+	if flight.humanoid.Parent then
+		flight.humanoid.PlatformStand = false
+	end
+	if flight.root.Parent then
+		flight.root.AssemblyLinearVelocity = Vector3.zero
+	end
+	flight = nil
+end
+
+local function buildFlight(humanoid, root)
+	local attachment = Instance.new("Attachment")
+	attachment.Parent = root
+	local mover = Instance.new("LinearVelocity")
+	mover.Attachment0 = attachment
+	mover.RelativeTo = Enum.ActuatorRelativeTo.World
+	mover.MaxForce = math.huge
+	mover.VectorVelocity = Vector3.zero
+	mover.Parent = root
+	local aligner = Instance.new("AlignOrientation")
+	aligner.Attachment0 = attachment
+	aligner.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	aligner.MaxTorque = math.huge
+	aligner.Responsiveness = 60
+	aligner.CFrame = root.CFrame
+	aligner.Parent = root
+	flight = { humanoid = humanoid, root = root, attachment = attachment, mover = mover, aligner = aligner }
+end
+
+local setFly = feature(RunService.Stepped, function()
+	local _, humanoid, root = getCharacter()
+	local camera = workspace.CurrentCamera
+	if not humanoid or not root or not camera or humanoid.Health <= 0 then
+		releaseFlight()
+		return
+	end
+	if not flight or flight.root ~= root then
+		releaseFlight()
+		buildFlight(humanoid, root)
+	end
+	humanoid.PlatformStand = true
+	local input = moveInput(humanoid, camera)
+	local lift = 0
+	if not UserInputService:GetFocusedTextBox() then
+		if UserInputService:IsKeyDown(Enum.KeyCode.Space) then lift += 1 end
+		if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then lift -= 1 end
+	end
+	if flightPad then
+		if flightPad.up then lift += 1 end
+		if flightPad.down then lift -= 1 end
+	end
+	local direction = camera.CFrame.LookVector * -input.Z + camera.CFrame.RightVector * input.X + Vector3.new(0, lift, 0)
+	if direction.Magnitude > 1 then
+		direction = direction.Unit
+	end
+	flight.mover.VectorVelocity = direction * settings.flySpeed
+	flight.aligner.CFrame = camera.CFrame.Rotation
+end, function()
+	flying = false
+	releaseFlight()
+	if flightPad then
+		flightPad:Destroy()
+		flightPad = nil
+	end
+end, function()
+	flying = true
+	if UserInputService.TouchEnabled then
+		flightPad = Window:FlightPad()
+	end
+end)
+
+local boxed = {}
+
+local function restorePart(part)
+	local saved = boxed[part]
+	if not saved then return end
+	boxed[part] = nil
+	if part.Parent then
+		for key, value in pairs(saved) do
+			part[key] = value
+		end
+	end
+end
+
+local setHitbox = feature(RunService.Stepped, function()
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= player then
+			local _, humanoid, root = getCharacter(other)
+			if root then
+				if humanoid and humanoid.Health > 0 and not (settings.teamCheck and isFriendly(other)) then
+					if not boxed[root] then
+						boxed[root] = {
+							Size = root.Size,
+							Transparency = root.Transparency,
+							CanCollide = root.CanCollide,
+							Massless = root.Massless,
+							Color = root.Color,
+						}
+					end
+					root.Size = Vector3.new(settings.hitboxSize, settings.hitboxSize, settings.hitboxSize)
+					root.Transparency = settings.hitboxInvisible and 1 or 0.7
+					root.Color = ENEMY
+					root.CanCollide = false
+					root.Massless = true
+				else
+					restorePart(root)
+				end
+			end
+		end
+	end
+	for part in pairs(boxed) do
+		if not part.Parent then
+			boxed[part] = nil
+		end
+	end
+end, function()
+	for part in pairs(boxed) do
+		restorePart(part)
+	end
+end)
+
+local espGui, espLeaving
+local espEntries = {}
+
+local function espNew(class, props)
+	local object = Instance.new(class)
+	for key, value in pairs(props) do
+		object[key] = value
+	end
+	object.Parent = espGui
+	return object
+end
+
+local function espText()
+	return espNew("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(200, 14),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 12,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextStrokeTransparency = 0.4,
+		Visible = false,
+	})
+end
+
+local function espBar()
+	return espNew("Frame", { BorderSizePixel = 0, Visible = false })
+end
+
+local function espCreate()
+	local box = espNew("Frame", { BackgroundTransparency = 1, Visible = false })
+	local edge = Instance.new("UIStroke")
+	edge.Thickness = 1.5
+	edge.Parent = box
+	local back = espBar()
+	back.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+	local tracer = espBar()
+	tracer.AnchorPoint = Vector2.new(0.5, 0.5)
+	return { box = box, edge = edge, name = espText(), distance = espText(), back = back, health = espBar(), tracer = tracer }
+end
+
+local function espHide(entry)
+	entry.box.Visible, entry.name.Visible, entry.distance.Visible = false, false, false
+	entry.back.Visible, entry.health.Visible, entry.tracer.Visible = false, false, false
+	if entry.chams then
+		entry.chams.Enabled = false
+	end
+end
+
+local function espRemove(other)
+	local entry = espEntries[other]
+	if not entry then return end
+	espEntries[other] = nil
+	for key, object in pairs(entry) do
+		if key ~= "edge" then
+			object:Destroy()
+		end
+	end
+end
+
+local function espPaintChams(entry, model, color)
+	if not settings.espChams then
+		if entry.chams then
+			entry.chams:Destroy()
+			entry.chams = nil
+		end
+		return
+	end
+	if not entry.chams or entry.chams.Parent ~= model then
+		if entry.chams then
+			entry.chams:Destroy()
+		end
+		entry.chams = Instance.new("Highlight")
+		entry.chams.FillTransparency = 0.7
+		entry.chams.Parent = model
+	end
+	entry.chams.FillColor, entry.chams.OutlineColor = color, color
+	entry.chams.Enabled = true
+end
+
+local function espDraw(camera, origin, other)
+	local model, humanoid, root = getCharacter(other)
+	if not root or not humanoid or humanoid.Health <= 0 or (settings.teamCheck and isFriendly(other)) then
+		if espEntries[other] then espHide(espEntries[other]) end
+		return
+	end
+	local entry = espEntries[other]
+	if not entry then
+		entry = espCreate()
+		espEntries[other] = entry
+	end
+	local distance = (origin - root.Position).Magnitude
+	if distance > settings.espDistance then
+		espHide(entry)
+		return
+	end
+	local color = isFriendly(other) and FRIEND or ENEMY
+	espPaintChams(entry, model, color)
+	local top = camera:WorldToViewportPoint(root.Position + Vector3.new(0, 2.6, 0))
+	local bottom = camera:WorldToViewportPoint(root.Position - Vector3.new(0, 3, 0))
+	if top.Z <= 0 or bottom.Z <= 0 then
+		entry.box.Visible, entry.name.Visible, entry.distance.Visible = false, false, false
+		entry.back.Visible, entry.health.Visible, entry.tracer.Visible = false, false, false
+		return
+	end
+	local height = math.abs(bottom.Y - top.Y)
+	local width = height * 0.6
+	local x, y = (top.X + bottom.X) / 2, math.min(top.Y, bottom.Y)
+	entry.box.Position = UDim2.fromOffset(x - width / 2, y)
+	entry.box.Size = UDim2.fromOffset(width, height)
+	entry.edge.Color = color
+	entry.box.Visible = settings.espBox
+	entry.name.Position = UDim2.fromOffset(x, y - 9)
+	entry.name.Text = other.DisplayName
+	entry.name.Visible = settings.espName
+	entry.distance.Position = UDim2.fromOffset(x, y + height + 9)
+	entry.distance.Text = math.floor(distance + 0.5) .. " studs"
+	entry.distance.Visible = settings.espDistanceText
+	local ratio = math.clamp(humanoid.Health / math.max(1, humanoid.MaxHealth), 0, 1)
+	entry.back.Position = UDim2.fromOffset(x - width / 2 - 6, y)
+	entry.back.Size = UDim2.fromOffset(3, height)
+	entry.health.Position = UDim2.fromOffset(x - width / 2 - 6, y + height * (1 - ratio))
+	entry.health.Size = UDim2.fromOffset(3, height * ratio)
+	entry.health.BackgroundColor3 = ENEMY:Lerp(FRIEND, ratio)
+	entry.back.Visible, entry.health.Visible = settings.espHealth, settings.espHealth
+	local startX, startY = camera.ViewportSize.X / 2, camera.ViewportSize.Y
+	local dx, dy = x - startX, y + height - startY
+	entry.tracer.Position = UDim2.fromOffset(startX + dx / 2, startY + dy / 2)
+	entry.tracer.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), 1)
+	entry.tracer.Rotation = math.deg(math.atan2(dy, dx))
+	entry.tracer.BackgroundColor3 = color
+	entry.tracer.Visible = settings.espTracer
+end
+
+local setEsp = feature(RunService.RenderStepped, function()
+	local camera = workspace.CurrentCamera
+	if not camera then return end
+	local _, _, myRoot = getCharacter()
+	local origin = myRoot and myRoot.Position or camera.CFrame.Position
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= player then
+			espDraw(camera, origin, other)
+		end
+	end
+end, function()
+	espLeaving:Disconnect()
+	for other in pairs(espEntries) do
+		espRemove(other)
+	end
+	espGui:Destroy()
+	espGui = nil
+end, function()
+	espGui = Instance.new("ScreenGui")
+	espGui.Name = "ObscuraESP"
+	espGui.ResetOnSpawn = false
+	espGui.IgnoreGuiInset = true
+	espGui.DisplayOrder = 40
+	pcall(function()
+		espGui.ScreenInsets = Enum.ScreenInsets.None
+	end)
+	espGui.Parent = Window.Gui.Parent
+	espLeaving = Players.PlayerRemoving:Connect(espRemove)
+end)
+
+local setAntiAfk = feature(player.Idled, function()
+	local virtualUser = game:GetService("VirtualUser")
+	virtualUser:CaptureController()
+	virtualUser:ClickButton2(Vector2.new())
+end)
+
+local function set(key)
+	return function(value)
+		settings[key] = value
+	end
+end
 
 local Cheats = Window:Tab({ Title = "Cheats", Icon = "cheats", Tracked = true })
 local PlayerTab = Cheats:SubTab("Player")
 local CombatTab = Cheats:SubTab("Combat")
+local UtilityTab = Cheats:SubTab("Utility")
 
-PlayerTab:Section({ Title = "Movement" })
+PlayerTab:Section({ Title = "Speed", Side = "Left" })
+PlayerTab:Toggle({ Title = "WalkSpeed", Desc = "Sets the Humanoid speed.", Callback = setWalkSpeed })
+PlayerTab:Slider({ Title = "WalkSpeed value", Min = 16, Max = 200, Value = settings.walkSpeed, Callback = set("walkSpeed") })
+PlayerTab:Toggle({ Title = "CFrame speed", Desc = "Extra movement for games that lock WalkSpeed.", Callback = setCFrameSpeed })
+PlayerTab:Slider({ Title = "CFrame studs per second", Min = 10, Max = 200, Value = settings.cframeSpeed, Callback = set("cframeSpeed") })
 
-local jumpPower = 45
-local jumpSmooth = 14
-local jumpRequested = false
-local verticalVelocity = 0
-local jumpMovementConnection
-local jumpRequestConnection
+PlayerTab:Section({ Title = "Flight", Side = "Right" })
+PlayerTab:Toggle({ Title = "Fly", Desc = "Follows the camera. Space and Ctrl, or the on-screen arrows.", Callback = setFly })
+PlayerTab:Slider({ Title = "Fly speed", Min = 10, Max = 250, Value = settings.flySpeed, Callback = set("flySpeed") })
 
-local function getCharacterParts()
-	local character = player.Character
-	if not character then return nil, nil end
-	return character:FindFirstChildOfClass("Humanoid"), character:FindFirstChild("HumanoidRootPart")
-end
+PlayerTab:Section({ Title = "Jump", Side = "Left" })
+PlayerTab:Toggle({ Title = "Infinite Jump", Desc = "Smooth lift while jump is held.", Callback = setInfiniteJump })
+PlayerTab:Toggle({ Title = "Jump power", Callback = setJumpPower })
+PlayerTab:Slider({ Title = "Jump power value", Min = 50, Max = 300, Value = settings.jumpPower, Callback = set("jumpPower") })
 
-local function stopInfiniteJump()
-	if jumpMovementConnection then
-		jumpMovementConnection:Disconnect()
-		jumpMovementConnection = nil
-	end
-	if jumpRequestConnection then
-		jumpRequestConnection:Disconnect()
-		jumpRequestConnection = nil
-	end
-	jumpRequested = false
-	verticalVelocity = 0
-end
+PlayerTab:Section({ Title = "Collision", Side = "Right" })
+PlayerTab:Toggle({ Title = "Noclip", Desc = "Walk through parts.", Callback = setNoclip })
 
-local function setInfiniteJump(enabled)
-	stopInfiniteJump()
-	if not enabled then return end
+CombatTab:Section({ Title = "Hitbox", Side = "Left" })
+CombatTab:Toggle({ Title = "Hitbox Expander", Desc = "Enlarges other players' root part on your client.", Callback = setHitbox })
+CombatTab:Slider({ Title = "Hitbox size", Min = 2, Max = 30, Step = 0.5, Value = settings.hitboxSize, Callback = set("hitboxSize") })
+CombatTab:Toggle({ Title = "Invisible hitbox", Track = false, Callback = set("hitboxInvisible") })
 
-	jumpRequestConnection = UserInputService.JumpRequest:Connect(function()
-		jumpRequested = true
-	end)
+CombatTab:Section({ Title = "Targets", Side = "Right" })
+CombatTab:Toggle({ Title = "Team check", Desc = "Skip teammates in hitbox and ESP.", Value = settings.teamCheck, Track = false, Callback = set("teamCheck") })
 
-	jumpMovementConnection = RunService.Stepped:Connect(function(_, dt)
-		local humanoid, root = getCharacterParts()
-		if not humanoid or not root or humanoid.Health <= 0 then return end
-
-		local holdingJump = UserInputService:IsKeyDown(Enum.KeyCode.Space) or humanoid.Jump
-		if jumpRequested and not holdingJump then
-			jumpRequested = false
+UtilityTab:Section({ Title = "Teleport", Side = "Left" })
+local targets = UtilityTab:Dropdown({ Title = "Player", Values = {} })
+UtilityTab:Button({
+	Title = "Teleport to player",
+	Text = "Go",
+	Callback = function()
+		local other = targets:Get() and Players:FindFirstChild(targets:Get())
+		local _, _, root = getCharacter()
+		local _, _, targetRoot = getCharacter(other or player)
+		if other and root and targetRoot then
+			root.CFrame = targetRoot.CFrame + Vector3.new(0, 4, 0)
+		else
+			Window:Notify({ Title = "Teleport unavailable", Content = "Pick a player that is spawned.", Type = "warning" })
 		end
+	end,
+})
 
-		local target = jumpRequested and jumpPower or 0
-		verticalVelocity += (target - verticalVelocity) * (1 - math.exp(-jumpSmooth * dt))
+UtilityTab:Section({ Title = "Session", Side = "Right" })
+UtilityTab:Toggle({ Title = "Anti AFK", Desc = "Avoids the idle kick.", Callback = setAntiAfk })
 
-		if verticalVelocity > 0.5 then
-			root.CFrame += Vector3.new(0, verticalVelocity * dt, 0)
-			local velocity = root.AssemblyLinearVelocity
-			if velocity.Y < 0 then
-				root.AssemblyLinearVelocity = Vector3.new(velocity.X, 0, velocity.Z)
-			end
+local function refreshTargets(leaving)
+	local names = {}
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= player and other ~= leaving then
+			table.insert(names, other.Name)
 		end
-	end)
+	end
+	table.sort(names)
+	targets:Refresh(names)
 end
-
-player.CharacterAdded:Connect(function()
-	jumpRequested = false
-	verticalVelocity = 0
+refreshTargets()
+local joined = Players.PlayerAdded:Connect(function() refreshTargets() end)
+local left = Players.PlayerRemoving:Connect(refreshTargets)
+Window:OnDestroy(function()
+	joined:Disconnect()
+	left:Disconnect()
 end)
 
-PlayerTab:Toggle({
-	Title = "Infinite Jump",
-	Desc = "Smooth upward lift while the jump button is held.",
-	Value = false,
-	Callback = setInfiniteJump,
+local Pov = Window:Tab({ Title = "Pov", Icon = "pov", Tracked = true })
+
+local Esp = Pov:Section({ Title = "ESP", Side = "Left" })
+Esp:Toggle({ Title = "ESP", Desc = "Draws other players through walls.", Callback = setEsp })
+for _, option in ipairs({
+	{ "Boxes", "espBox" },
+	{ "Names", "espName" },
+	{ "Health bars", "espHealth" },
+	{ "Distance", "espDistanceText" },
+	{ "Tracers", "espTracer" },
+	{ "Chams", "espChams" },
+}) do
+	Esp:Toggle({ Title = option[1], Value = settings[option[2]], Track = false, Callback = set(option[2]) })
+end
+Esp:Slider({ Title = "ESP range", Min = 100, Max = 5000, Step = 100, Value = settings.espDistance, Callback = set("espDistance") })
+
+local Scene = Pov:Section({ Title = "Camera and world", Side = "Right" })
+Scene:Toggle({ Title = "Custom FOV", Callback = setFov })
+Scene:Slider({ Title = "Field of view", Min = 40, Max = 120, Value = settings.fov, Callback = set("fov") })
+Scene:Toggle({ Title = "Fullbright", Callback = setFullbright })
+
+local Overlay = Pov:Section({ Title = "On-screen overlay", Side = "Right" })
+Overlay:Toggle({ Title = "FPS and ping", Desc = "Small live counter on screen.", Pref = "counter", Track = false })
+Overlay:Dropdown({ Title = "Position", Values = { "Top Left", "Top Center", "Top Right" }, Pref = "counterPosition" })
+
+local Backdrop = Pov:Section({ Title = "Window backdrop", Side = "Right" })
+Backdrop:Dropdown({ Title = "Artwork", Values = { "None", "Team Art I", "Team Art II", "Custom" }, Pref = "backdrop" })
+Backdrop:Input({ Title = "Custom image", Desc = "Asset ID or direct image URL, used by Custom.", Placeholder = "ID or https://", Pref = "backdropId" })
+Backdrop:Slider({ Title = "Art intensity", Min = 0, Max = 40, Suffix = "%", Pref = "backdropStrength" })
+Backdrop:Slider({ Title = "Window transparency", Min = 0, Max = 30, Suffix = "%", Pref = "transparency" })
+
+local Settings = Window:Tab({ Title = "Settings", Icon = "settings" })
+
+local Appearance = Settings:Section({ Title = "Appearance" })
+Appearance:Dropdown({ Title = "Accent", Values = { "Cold Cyan", "Steel Blue", "Emerald" }, Pref = "accent" })
+Appearance:Slider({ Title = "Interface scale", Min = 70, Max = 130, Step = 5, Suffix = "%", OnRelease = true, Pref = "scale" })
+Appearance:Toggle({ Title = "Compact sidebar", Desc = "Icons only.", Pref = "compact" })
+
+local Behaviour = Settings:Section({ Title = "Behaviour" })
+Behaviour:Toggle({ Title = "Animations", Pref = "animations" })
+Behaviour:Toggle({ Title = "Notifications", Pref = "notifications" })
+if Window.HasKeyboard then
+	Behaviour:Keybind({ Title = "Show / hide key", Pref = "key" })
+	Behaviour:Button({ Title = "Hide interface", Text = "Hide", Callback = function() Window:Hide() end })
+end
+
+local Layout = Settings:Section({ Title = "Layout and defaults" })
+Layout:Button({ Title = "Center window", Text = "Center", Callback = function() Window:Center() end })
+Layout:Button({ Title = "Reset floating panel", Text = "Reset", Callback = function() Window:ResetBadge() end })
+Layout:Button({
+	Title = "Restore defaults",
+	Desc = "Interface preferences only.",
+	Text = "Restore",
+	Variant = "Danger",
+	Callback = function()
+		Window:ResetSettings()
+		Window:Notify({ Title = "Defaults restored", Type = "success" })
+	end,
 })
 
-PlayerTab:Section({ Title = "Collision" })
+local About = Window:Tab({ Title = "About", Icon = "about" })
 
-local noclipEnabled = false
-local savedCollisions = {}
+local Project = About:Section({ Title = "Obscura AE" })
+Project:Paragraph({ Title = "Interface " .. Library.Version, Content = "Built for Obscura AE by 7.dui and sanoxx." })
+Project:Paragraph({ Title = "Window controls", Content = "Minimize leaves a movable panel. Hide removes everything until the key is pressed. Close unloads and turns active functions off." })
+Project:Copy({ Title = "Server ID", Text = tostring(game.JobId) })
 
-local function restoreCollisions()
-	for part, value in pairs(savedCollisions) do
-		if part and part.Parent then
-			pcall(function()
-				part.CanCollide = value
-			end)
-		end
-	end
-	table.clear(savedCollisions)
-end
+local Community = About:Section({ Title = "Discord" })
+Community:Image({ Image = DISCORD_IMAGE, Color = Color3.fromRGB(88, 101, 242), Height = 92 })
+Community:Copy({ Title = "discord.gg/3Eyam42gNQ", Text = DISCORD_LINK })
 
-local function applyNoclip(character)
-	if not character then return end
-	for _, descendant in ipairs(character:GetDescendants()) do
-		if descendant:IsA("BasePart") then
-			if savedCollisions[descendant] == nil then
-				savedCollisions[descendant] = descendant.CanCollide
-			end
-			descendant.CanCollide = false
-		end
-	end
-end
+Window:Finish()
 
-local function setNoclip(enabled)
-	noclipEnabled = enabled == true
-	if not noclipEnabled then
-		restoreCollisions()
-		return
-	end
-	if player.Character then
-		applyNoclip(player.Character)
-	end
-end
-
-RunService.Heartbeat:Connect(function()
-	if noclipEnabled and player.Character then
-		applyNoclip(player.Character)
+task.spawn(function()
+	local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, game.PlaceId)
+	if not Window.Destroyed then
+		gameName:SetText(ok and info.Name or "Not available")
 	end
 end)
 
-player.CharacterRemoving:Connect(restoreCollisions)
-
-player.CharacterAdded:Connect(function(character)
-	if noclipEnabled then
-		task.wait(0.3)
-		applyNoclip(character)
+task.spawn(function()
+	while not Window.Destroyed do
+		playerCount:Set(#Players:GetPlayers() .. "/" .. Players.MaxPlayers)
+		localTime:Set(os.date("%I:%M:%S %p"))
+		task.wait(1)
 	end
 end)
-
-PlayerTab:Toggle({
-	Title = "Noclip",
-	Desc = "Disables collision on your character parts.",
-	Value = false,
-	Callback = setNoclip,
-})
-
-PlayerTab:Section({ Title = "Utility" })
-
-local freezeToggle
-local frozenRoot
-local frozenWasAnchored = false
-
-local function setFreeze(enabled)
-	if frozenRoot and frozenRoot.Parent then
-		frozenRoot.Anchored = frozenWasAnchored
-	end
-	frozenRoot = nil
-	if not enabled then return end
-	local _, root = getCharacterParts()
-	if not root then
-		freezeToggle:Set(false, true)
-		Window:Notify({ Title = "Freeze", Content = "Character not ready", Type = "warning" })
-		return
-	end
-	frozenRoot, frozenWasAnchored = root, root.Anchored
-	root.Anchored = true
-end
-
-local antiAfkConnection
-
-local function setAntiAfk(enabled)
-	if antiAfkConnection then
-		antiAfkConnection:Disconnect()
-		antiAfkConnection = nil
-	end
-	if not enabled then return end
-	local virtualUser = game:GetService("VirtualUser")
-	antiAfkConnection = player.Idled:Connect(function()
-		virtualUser:CaptureController()
-		virtualUser:ClickButton2(Vector2.new())
-	end)
-end
-
-local antiFlyConnection
-local antiFlyRange = 120
-local antiFlyCooldown = 8
-
-local function setAntiFly(enabled)
-	if antiFlyConnection then
-		antiFlyConnection:Disconnect()
-		antiFlyConnection = nil
-	end
-	if not enabled then return end
-	local lastScan = 0
-	local lastAlert = {}
-	antiFlyConnection = RunService.Heartbeat:Connect(function()
-		local now = os.clock()
-		if now - lastScan < 0.5 then return end
-		lastScan = now
-		local _, myRoot = getCharacterParts()
-		if not myRoot then return end
-		for _, other in ipairs(Players:GetPlayers()) do
-			local character = other ~= player and other.Character
-			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if humanoid and root and humanoid.Health > 0 then
-				local distance = (root.Position - myRoot.Position).Magnitude
-				local state = humanoid:GetState()
-				local rise = math.abs(root.AssemblyLinearVelocity.Y)
-				local flying = state == Enum.HumanoidStateType.Flying
-					or (state == Enum.HumanoidStateType.Freefall and rise > 30)
-					or (humanoid.FloorMaterial == Enum.Material.Air and rise > 35)
-				if flying and distance <= antiFlyRange and now - (lastAlert[other] or -antiFlyCooldown) >= antiFlyCooldown then
-					lastAlert[other] = now
-					Window:Notify({ Title = "Anti-Fly", Content = string.format("%s (%.0fm)", other.Name, distance), Type = "warning" })
-				end
-			end
-		end
-	end)
-end
-
-freezeToggle = PlayerTab:Toggle({
-	Title = "Freeze",
-	Desc = "Anchors your character in place. Key Z.",
-	Value = false,
-	Callback = setFreeze,
-})
-
-local antiAfkToggle = PlayerTab:Toggle({
-	Title = "Anti-AFK",
-	Desc = "Avoids the idle kick. Key V.",
-	Value = false,
-	Callback = setAntiAfk,
-})
-
-local antiFlyToggle = PlayerTab:Toggle({
-	Title = "Anti-Fly",
-	Desc = "Warns when a nearby player is flying. Key H.",
-	Value = false,
-	Callback = setAntiFly,
-})
-
-local uzRefreshTargetMonitor
-local uzStartHitboxWorker
-local equipGunEnabled = false
-local autoShootAgresivoEnabled = false
-local autoShootTargetPart = "Cabeza"
-local hitboxEnabled = false
-local hitboxInvisible = false
-local hitboxSize = 3.5
-local hitboxColor = Color3.fromRGB(255, 0, 0)
-
-local KillAllEnabled = false
-local KillAllInstance2
-
-local OWN = { [8991309227] = true, [2926076306] = true }
-local OWN_N = { elquakerjejeje = true, jonatobi123ml = true }
-local ADM_N = { lobos2346 = true }
-local cache = {}
-getgenv().UzStaff = function(pl)
-	if not pl then
-		return nil
-	end
-	local id = pl.UserId
-	local v = cache[id]
-	if v == nil then
-		local n = tostring(pl.Name):lower()
-		if OWN[id] or OWN_N[n] then
-			v = "owner"
-		elseif ADM_N[n] then
-			v = "admin"
-		else
-			v = false
-		end
-		cache[id] = v
-	end
-	return v or nil
-end
-
-local isEnemy, estaEnLobby, IsInMatchStrict
-local esEnemigoValido, esCuchillo, esPistola, obtenerPistola
-do
-	local playerGui = player:WaitForChild("PlayerGui")
-	local dmvsInvalidateRedirectSelection
-	local dmvsClearTargetParts
-	local function dmvsDisconnectConnectionList(list)
-		if not list then
-			return
-		end
-		for i = #list, 1, -1 do
-			local connection = list[i]
-			list[i] = nil
-			if connection and connection.Connected then
-				connection:Disconnect()
-			end
-		end
-	end
-	local dmvsIsInfectionMode
-	local function dmvsIsTargetAlive(target)
-		local character = target
-		if typeof(target) == "Instance" and target:IsA("Player") then
-			character = target.Character
-		end
-		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if not humanoid or humanoid.Health <= 0 then
-			return false
-		end
-		if dmvsIsInfectionMode and dmvsIsInfectionMode() then
-			return character:GetAttribute("InfectionDowned") ~= true
-		end
-		return humanoid.Health >= 99
-	end
-	local function dmvsGetInGameScoreboard()
-		local gui = player:FindFirstChild("PlayerGui")
-		local main = gui and gui:FindFirstChild("Main")
-		local frame = main and main:FindFirstChild("MainGameFrame")
-		return frame and frame:FindFirstChild("IngameScore") or nil
-	end
-	local dmvsTeamResolverState = {
-	Snapshot = {},
-	Scoreboard = nil,
-	InGame = false,
-	LocalGame = nil,
-	LastRefresh = 0,
-	RefreshInterval = 2,
-	Dirty = true,
-	WatchConnections = {}
-	}
-	local function dmvsInvalidateScoreboard()
-		dmvsTeamResolverState.Dirty = true
-	end
-	local function dmvsWatchScoreboard(score)
-		local state = dmvsTeamResolverState
-		if state.Scoreboard == score then
-			return
-		end
-		dmvsDisconnectConnectionList(state.WatchConnections)
-		state.Scoreboard = score
-		if not score then
-			return
-		end
-		local watchTeams
-		watchTeams = function()
-			dmvsInvalidateScoreboard()
-			dmvsDisconnectConnectionList(state.WatchConnections)
-			state.WatchConnections[#state.WatchConnections + 1] = score.ChildAdded:Connect(watchTeams)
-			state.WatchConnections[#state.WatchConnections + 1] = score.ChildRemoved:Connect(watchTeams)
-			for _, name in ipairs({"TeamRed", "TeamBlue"}) do
-				local folder = score:FindFirstChild(name)
-				if folder then
-					state.WatchConnections[#state.WatchConnections + 1] = folder.ChildAdded:Connect(dmvsInvalidateScoreboard)
-					state.WatchConnections[#state.WatchConnections + 1] = folder.ChildRemoved:Connect(dmvsInvalidateScoreboard)
-				end
-			end
-		end
-		watchTeams()
-	end
-	local function dmvsRefreshScoreboardTeams(force)
-		local state = dmvsTeamResolverState
-		local now = os.clock()
-		local localGame = player:GetAttribute("Game")
-		if not force and not state.Dirty and now - state.LastRefresh < state.RefreshInterval
-			and state.LocalGame == localGame
-			and (not state.Scoreboard or state.Scoreboard.Parent) then
-			return state.Snapshot
-		end
-		state.LastRefresh = now
-		state.LocalGame = localGame
-		local snapshot = {}
-		local score = dmvsGetInGameScoreboard()
-		if score ~= state.Scoreboard then
-			dmvsWatchScoreboard(score)
-		end
-		for _, teamName in ipairs({"TeamRed", "TeamBlue"}) do
-			local teamFolder = score and score:FindFirstChild(teamName)
-			if teamFolder then
-				local team = teamName == "TeamRed" and "Red" or "Blue"
-				for _, entry in ipairs(teamFolder:GetChildren()) do
-					if entry:IsA("GuiObject") then
-						snapshot[string.lower(entry.Name)] = team
-					end
-				end
-			end
-		end
-		state.Snapshot = snapshot
-		state.Dirty = false
-		state.InGame = score ~= nil and snapshot[string.lower(player.Name)] ~= nil
-		return snapshot
-	end
-	local dmvsInfectionRoleAttributes = {"InfectionInfected", "IsInfected", "Infected", "IsZombie", "Zombie"}
-	local dmvsInfectionModeAttributes = {"GameMode", "MatchMode", "Mode"}
-	local dmvsInfectionState = {
-	Active = false,
-	LastRefresh = -math.huge,
-	RefreshInterval = 0.4,
-	RoleTeams = {},
-	Inferred = {},
-	Targets = {},
-	Converted = {},
-	ConvertedAt = {},
-	Pending = {},
-	LateJoiners = {},
-	LastLocalGame = nil,
-	LastMatchId = nil,
-	HasMatchContext = false,
-	RoundEnded = false
-	}
-	local function dmvsInfectionReadMarker(holder)
-		if not holder then
-			return nil
-		end
-		if holder:GetAttribute("InfectionPatientZero") == true then
-			return true
-		end
-		local sawSurvivor = false
-		for _, name in ipairs(dmvsInfectionRoleAttributes) do
-			local value = holder:GetAttribute(name)
-			if typeof(value) == "boolean" then
-				if value then
-					return true
-				end
-				sawSurvivor = true
-			elseif typeof(value) == "string" then
-				local normalized = value:lower()
-				if normalized == "infected" or normalized == "infection" or normalized == "zombie" or normalized == "true" then
-					return true
-				end
-				if normalized == "survivor" or normalized == "human" or normalized == "false" then
-					sawSurvivor = true
-				end
-			end
-		end
-		if sawSurvivor then
-			return false
-		end
-		return nil
-	end
-	local function dmvsInfectionHasPatientZero(other)
-		if other:GetAttribute("InfectionPatientZero") == true then
-			return true
-		end
-		local character = other.Character
-		if not character then
-			return false
-		end
-		if character:GetAttribute("InfectionPatientZero") == true then
-			return true
-		end
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		return humanoid ~= nil and humanoid:GetAttribute("InfectionPatientZero") == true
-	end
-	local function dmvsInfectionAttribute(playerInstance)
-		if not playerInstance then
-			return nil
-		end
-		local character = playerInstance.Character
-		local characterStatus = dmvsInfectionReadMarker(character)
-		local playerStatus = dmvsInfectionReadMarker(playerInstance)
-		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		local humanoidStatus = dmvsInfectionReadMarker(humanoid)
-		if characterStatus == true or playerStatus == true or humanoidStatus == true then
-			return true
-		end
-		if characterStatus == false or playerStatus == false or humanoidStatus == false then
-			return false
-		end
-		return nil
-	end
-	local function dmvsReadInfectionRoster(teams)
-		local frame = playerGui:FindFirstChild("Main")
-		frame = frame and frame:FindFirstChild("MainGameFrame")
-		if not frame then
-			return
-		end
-		local playerFrame = frame:FindFirstChild("PlayersFrame")
-		local regularFrame = frame:FindFirstChild("IngameScore")
-		local playerNames = {}
-		local displayCandidates = {}
-		local ambiguousDisplays = {}
-		for _, other in ipairs(Players:GetPlayers()) do
-			playerNames[other.Name:lower()] = other
-			playerNames[tostring(other.UserId)] = other
-			local displayKey = other.DisplayName:lower()
-			if displayCandidates[displayKey] then
-				ambiguousDisplays[displayKey] = true
-			end
-			displayCandidates[displayKey] = other
-		end
-		for displayKey, other in pairs(displayCandidates) do
-			if not ambiguousDisplays[displayKey] and not playerNames[displayKey] then
-				playerNames[displayKey] = other
-			end
-		end
-		local function collect(group, team)
-			if not group then
-				return
-			end
-			for _, entry in ipairs(group:GetChildren()) do
-				if entry:IsA("GuiObject") then
-					local other = playerNames[entry.Name:lower():gsub("^@", "")]
-					if not other then
-						local entryUserId = entry:GetAttribute("UserId")
-						if entryUserId then
-							other = playerNames[tostring(entryUserId)]
-						end
-					end
-					if not other then
-						for _, sub in ipairs(entry:GetDescendants()) do
-							if sub:IsA("TextLabel") and (sub.Name == "PlayerName" or sub.Name == "TextLabel") then
-								other = playerNames[sub.Text:lower():gsub("^@", "")]
-								if other then
-									break
-								end
-							end
-						end
-					end
-					if other then
-						teams[other] = team
-					end
-				end
-			end
-		end
-		if regularFrame then
-			collect(regularFrame:FindFirstChild("TeamRed"), "Red")
-			collect(regularFrame:FindFirstChild("TeamBlue"), "Blue")
-		end
-		if playerFrame then
-			collect(playerFrame:FindFirstChild("TeamRedFrame"), "Red")
-			collect(playerFrame:FindFirstChild("TeamBlueFrame"), "Blue")
-		end
-	end
-	local function dmvsClearInfectionRound(ended)
-		local state = dmvsInfectionState
-		table.clear(state.Converted)
-		table.clear(state.ConvertedAt)
-		table.clear(state.Pending)
-		table.clear(state.LateJoiners)
-		table.clear(state.Inferred)
-		table.clear(state.Targets)
-		table.clear(state.RoleTeams)
-		state.Active = false
-		state.RoundEnded = ended == true
-		state.LastRefresh = -math.huge
-		if dmvsInvalidateRedirectSelection then
-			dmvsInvalidateRedirectSelection()
-		end
-	end
-	local function dmvsRefreshInfectionState(force)
-		local state = dmvsInfectionState
-		local now = os.clock()
-		local localGame = player:GetAttribute("Game")
-		local matchId = player:GetAttribute("MatchId")
-		if state.HasMatchContext and (localGame ~= state.LastLocalGame or matchId ~= state.LastMatchId) then
-			dmvsClearInfectionRound(false)
-		end
-		state.HasMatchContext = true
-		state.LastLocalGame = localGame
-		state.LastMatchId = matchId
-		if not force and now - state.LastRefresh < state.RefreshInterval then
-			return state
-		end
-		state.LastRefresh = now
-		local regularRoster = dmvsRefreshScoreboardTeams(false)
-		local foundPatientZero = false
-		local ownCharacter = player.Character
-		local myRoot = ownCharacter and ownCharacter:FindFirstChild("HumanoidRootPart")
-		local allPlayers = Players:GetPlayers()
-		for _, other in ipairs(allPlayers) do
-			if dmvsInfectionHasPatientZero(other) then
-				local compatible = other == player
-				if not compatible then
-					compatible = true
-					local otherGame = other:GetAttribute("Game")
-					local otherMatch = other:GetAttribute("MatchId")
-					if localGame ~= nil and localGame ~= ""
-						and otherGame ~= nil and otherGame ~= "" and localGame ~= otherGame then
-						compatible = false
-					end
-					if (localGame == nil or localGame == "")
-						and otherGame ~= nil and otherGame ~= "" then
-						compatible = false
-					end
-					if matchId ~= nil and matchId ~= ""
-						and otherMatch ~= nil and otherMatch ~= "" and matchId ~= otherMatch then
-						compatible = false
-					end
-					local theirCharacter = other.Character
-					local theirRoot = theirCharacter and theirCharacter:FindFirstChild("HumanoidRootPart")
-					if myRoot and theirRoot and (myRoot.Position - theirRoot.Position).Magnitude > 1200 then
-						compatible = false
-					end
-				end
-				if compatible then
-					foundPatientZero = true
-					break
-				end
-			end
-		end
-		local modeAttribute
-		for _, name in ipairs(dmvsInfectionModeAttributes) do
-			local value = player:GetAttribute(name)
-			if typeof(value) == "string" and value ~= "" then
-				modeAttribute = value:lower()
-				break
-			end
-		end
-		if not modeAttribute then
-			for _, name in ipairs(dmvsInfectionModeAttributes) do
-				local value = workspace:GetAttribute(name)
-				if typeof(value) == "string" and value ~= "" then
-					modeAttribute = value:lower()
-					break
-				end
-			end
-		end
-		local active = not state.RoundEnded and
-		(modeAttribute == "infection" or
-		(not modeAttribute and (foundPatientZero or
-		(state.Active and not dmvsTeamResolverState.InGame))))
-		if not active then
-			if modeAttribute and modeAttribute ~= "infection" and next(state.LateJoiners) ~= nil then
-				table.clear(state.LateJoiners)
-			end
-			if state.Active or next(state.Targets) ~= nil then
-				if modeAttribute and modeAttribute ~= "infection" then
-					dmvsClearInfectionRound(false)
-				else
-					state.Active = false
-					table.clear(state.Targets)
-					table.clear(state.Inferred)
-					table.clear(state.RoleTeams)
-					if dmvsInvalidateRedirectSelection then
-						dmvsInvalidateRedirectSelection()
-					end
-				end
-			end
-			return state
-		end
-		state.Active = true
-		local teams = {}
-		dmvsReadInfectionRoster(teams)
-		state.RoleTeams = teams
-		local infectedTeam
-		local ambiguousTeam = false
-		local markers = {}
-		for _, other in ipairs(allPlayers) do
-			local marker = dmvsInfectionAttribute(other)
-			markers[other] = marker
-			if marker == true or state.Converted[other] == true then
-				local team = teams[other]
-				if team then
-					if infectedTeam and infectedTeam ~= team then
-						ambiguousTeam = true
-					end
-					infectedTeam = team
-				end
-			end
-		end
-		local inferred = {}
-		if infectedTeam and not ambiguousTeam then
-			for other, team in pairs(teams) do
-				if team == infectedTeam and markers[other] ~= false then
-					inferred[other] = true
-				end
-			end
-		end
-		state.Inferred = inferred
-		local function createTargets()
-			local targets = {}
-			for _, other in ipairs(allPlayers) do
-				if markers[other] == true or state.Converted[other] == true
-					or (markers[other] ~= false and inferred[other] == true) then
-					targets[other] = true
-				end
-			end
-			return targets
-		end
-		local targets = createTargets()
-		local infectedRoots = {}
-		for infectedPlayer in pairs(targets) do
-			local infectedCharacter = infectedPlayer.Character
-			local infectedRoot = infectedCharacter and infectedCharacter:FindFirstChild("HumanoidRootPart")
-			if infectedRoot and infectedRoot:IsA("BasePart") then
-				infectedRoots[#infectedRoots + 1] = infectedRoot
-			end
-		end
-		for _, other in ipairs(allPlayers) do
-			if other ~= player and state.LateJoiners[other] and markers[other] == nil
-				and not targets[other] and other.Character then
-				local rosterTeam = teams[other] or regularRoster[other.Name:lower()]
-				local otherGame = other:GetAttribute("Game")
-				local otherMatch = other:GetAttribute("MatchId")
-				local sameGame = localGame ~= nil and localGame ~= "" and otherGame == localGame
-				local sameMatch = matchId ~= nil and matchId ~= "" and otherMatch == matchId
-				local differentGame = localGame ~= nil and localGame ~= "" and otherGame ~= nil
-				and otherGame ~= "" and otherGame ~= localGame
-				local differentMatch = matchId ~= nil and matchId ~= "" and otherMatch ~= nil
-				and otherMatch ~= "" and otherMatch ~= matchId
-				if not differentGame and not differentMatch then
-					local sharesInfectedTeam = false
-					for infectedPlayer in pairs(targets) do
-						local infectedRobloxTeam = infectedPlayer.Team
-						if infectedRobloxTeam and other.Team == infectedRobloxTeam
-							and (markers[infectedPlayer] == true or state.Converted[infectedPlayer] == true
-							or inferred[infectedPlayer] == true) then
-							sharesInfectedTeam = true
-							break
-						end
-					end
-					local nearInfected = false
-					if not rosterTeam and not sameGame and not sameMatch and not sharesInfectedTeam then
-						local characterRoot = other.Character:FindFirstChild("HumanoidRootPart")
-						if characterRoot and characterRoot:IsA("BasePart") then
-							local position = characterRoot.Position
-							for _, infectedRoot in ipairs(infectedRoots) do
-								if (infectedRoot.Position - position).Magnitude <= 300 then
-									nearInfected = true
-									break
-								end
-							end
-						end
-					end
-					local participates = rosterTeam ~= nil or sameGame or sameMatch
-					or sharesInfectedTeam or nearInfected
-					if participates and (not infectedTeam or ambiguousTeam or not rosterTeam or rosterTeam == infectedTeam) then
-						targets[other] = true
-					end
-				end
-			end
-		end
-		local pending = state.Pending
-		local changed = true
-		while changed do
-			changed = false
-			for index = #pending, 1, -1 do
-				local entry = pending[index]
-				if now - entry.Time > 10 or entry.Killer.Parent ~= Players or entry.Victim.Parent ~= Players then
-					table.remove(pending, index)
-				elseif targets[entry.Killer] and not targets[entry.Victim]
-					and (not state.ConvertedAt[entry.Killer]
-					or state.ConvertedAt[entry.Killer] <= entry.Time) then
-					state.Converted[entry.Victim] = true
-					state.ConvertedAt[entry.Victim] = entry.Time
-					targets[entry.Victim] = true
-					table.remove(pending, index)
-					changed = true
-				elseif targets[entry.Killer] then
-					table.remove(pending, index)
-				end
-			end
-		end
-		local previous = state.Targets
-		local targetChanged = false
-		for other in pairs(previous) do
-			if not targets[other] then
-				targetChanged = true;
-				break
-			end
-		end
-		if not targetChanged then
-			for other in pairs(targets) do
-				if not previous[other] then
-					targetChanged = true;
-					break
-				end
-			end
-		end
-		state.Targets = targets
-		if targetChanged and dmvsInvalidateRedirectSelection then
-			dmvsInvalidateRedirectSelection()
-		end
-		return state
-	end
-	dmvsIsInfectionMode = function()
-		return dmvsRefreshInfectionState(false).Active
-	end
-	local function dmvsIsInfectedTarget(targetPlayer)
-		if not targetPlayer then
-			return false
-		end
-		local state = dmvsRefreshInfectionState(false)
-		return state.Active and state.Targets[targetPlayer] == true
-	end
-	local function dmvsInfectionMatchAllowed(targetPlayer, allowMissingCharacter)
-		if not targetPlayer or targetPlayer == player or not targetPlayer.Parent
-			or (not allowMissingCharacter and not targetPlayer.Character) then
-			return false
-		end
-		local myGame = player:GetAttribute("Game")
-		local targetGame = targetPlayer:GetAttribute("Game")
-		if myGame ~= nil and myGame ~= "" and targetGame ~= nil and targetGame ~= "" and myGame ~= targetGame then
-			return false
-		end
-		if (myGame == nil or myGame == "") and targetGame ~= nil and targetGame ~= "" then
-			return false
-		end
-		local myMatch = player:GetAttribute("MatchId")
-		local targetMatch = targetPlayer:GetAttribute("MatchId")
-		if myMatch ~= nil and myMatch ~= "" and targetMatch ~= nil and targetMatch ~= "" and myMatch ~= targetMatch then
-			return false
-		end
-		local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		local otherRoot = targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart")
-		if myRoot and otherRoot and (myRoot.Position - otherRoot.Position).Magnitude > 1200 then
-			return false
-		end
-		return true
-	end
-	local function dmvsInfectionMarkDirty()
-		dmvsInfectionState.LastRefresh = -math.huge
-	end
-	local function dmvsInfectionOnKill(killer, victim)
-		if typeof(killer) ~= "Instance" or not killer:IsA("Player")
-			or typeof(victim) ~= "Instance" or not victim:IsA("Player")
-			or killer == victim or not dmvsIsInfectionMode()
-			or (killer ~= player and not dmvsInfectionMatchAllowed(killer, true))
-			or (victim ~= player and not dmvsInfectionMatchAllowed(victim, true)) then
-			return
-		end
-		local state = dmvsRefreshInfectionState(false)
-		if state.Targets[victim] then
-			return
-		end
-		if state.Targets[killer] then
-			state.Converted[victim] = true
-			state.ConvertedAt[victim] = os.clock()
-			state.LastRefresh = -math.huge
-			dmvsRefreshInfectionState(true)
-		else
-			if #state.Pending >= 96 then
-				table.remove(state.Pending, 1)
-			end
-			state.Pending[#state.Pending + 1] = {Killer = killer, Victim = victim, Time = os.clock()}
-			state.LastRefresh = -math.huge
-		end
-	end
-	local dmvsIsInSameGame
-	dmvsIsInSameGame = function(targetPlayer)
-		if not targetPlayer or targetPlayer == player or not targetPlayer.Parent then
-			return false
-		end
-		if dmvsIsInfectionMode() then
-			return dmvsInfectionMatchAllowed(targetPlayer) and dmvsIsInfectedTarget(targetPlayer)
-		end
-		local roster = dmvsRefreshScoreboardTeams(false)
-		if not dmvsTeamResolverState.InGame or not roster[string.lower(targetPlayer.Name)] then
-			return false
-		end
-		local myGame = player:GetAttribute("Game")
-		local targetGame = targetPlayer:GetAttribute("Game")
-		if myGame ~= nil and myGame ~= "" and targetGame ~= nil and targetGame ~= "" then
-			if myGame ~= targetGame then
-				return false
-			end
-		elseif (myGame == nil or myGame == "") and targetGame ~= nil and targetGame ~= "" then
-			return false
-		end
-		local myMatch = player:GetAttribute("MatchId")
-		local targetMatch = targetPlayer:GetAttribute("MatchId")
-		if myMatch ~= nil and myMatch ~= "" and targetMatch ~= nil and targetMatch ~= "" and myMatch ~= targetMatch then
-			return false
-		end
-		return true
-	end
-	local function dmvsResolvePlayerTeam(targetPlayer)
-		if not targetPlayer then
-			return nil
-		end
-		local snapshot = dmvsRefreshScoreboardTeams(false)
-		local byName = snapshot[string.lower(targetPlayer.Name)]
-		if not byName and targetPlayer.DisplayName then
-			byName = snapshot[string.lower(targetPlayer.DisplayName)]
-		end
-		if byName then
-			return byName
-		end
-		local attr = targetPlayer:GetAttribute("Team") or targetPlayer:GetAttribute("team")
-		if attr ~= nil and tostring(attr) ~= "" then
-			return tostring(attr)
-		end
-		if targetPlayer.Team then
-			return targetPlayer.Team.Name
-		end
-		local teamColor = targetPlayer.TeamColor
-		if teamColor and teamColor.Name ~= "White" and teamColor.Name ~= "Medium stone grey" then
-			return "Color:" .. teamColor.Name
-		end
-		return nil
-	end
-	local function dmvsPlayersAreEnemies(firstPlayer, secondPlayer)
-		if not firstPlayer or not secondPlayer or firstPlayer == secondPlayer then
-			return false
-		end
-		if dmvsIsInfectionMode() then
-			return dmvsIsInfectedTarget(secondPlayer)
-		end
-		local firstTeam = dmvsResolvePlayerTeam(firstPlayer)
-		local secondTeam = dmvsResolvePlayerTeam(secondPlayer)
-		if firstTeam ~= nil and secondTeam ~= nil then
-			return firstTeam ~= secondTeam
-		end
-		return true
-	end
-	local function updateMyTeam()
-		dmvsInvalidateScoreboard()
-		if dmvsInvalidateRedirectSelection then
-			dmvsInvalidateRedirectSelection()
-		end
-	end
-	local function updateEnemy()
-		dmvsInvalidateScoreboard()
-		dmvsInfectionMarkDirty()
-		if dmvsInvalidateRedirectSelection then
-			dmvsInvalidateRedirectSelection()
-		end
-	end
-	local dmvsTeamPlayerConnections = {}
-	local dmvsInfectionCharacterConnections = {}
-	local function disconnectPlayerTeamEvents(p)
-		dmvsDisconnectConnectionList(dmvsInfectionCharacterConnections[p])
-		dmvsInfectionCharacterConnections[p] = nil
-		local connections = dmvsTeamPlayerConnections[p]
-		if connections then
-			dmvsDisconnectConnectionList(connections)
-			dmvsTeamPlayerConnections[p] = nil
-		end
-	end
-	local function dmvsWatchInfectionCharacter(p, character)
-		dmvsDisconnectConnectionList(dmvsInfectionCharacterConnections[p])
-		dmvsInfectionCharacterConnections[p] = nil
-		if not character then
-			return
-		end
-		local connections = {}
-		dmvsInfectionCharacterConnections[p] = connections
-		local function changed(name)
-			if name == "InfectionPatientZero" or name == "InfectionInfected"
-				or name == "IsInfected" or name == "Infected"
-				or name == "IsZombie" or name == "Zombie" then
-				dmvsInfectionMarkDirty()
-				updateEnemy()
-			end
-		end
-		connections[#connections + 1] = character.AttributeChanged:Connect(changed)
-		local function bindHumanoid(humanoid)
-			if humanoid and humanoid:IsA("Humanoid") then
-				connections[#connections + 1] = humanoid.AttributeChanged:Connect(changed)
-			end
-		end
-		bindHumanoid(character:FindFirstChildOfClass("Humanoid"))
-		connections[#connections + 1] = character.ChildAdded:Connect(function(child)
-			if child:IsA("Humanoid") then
-				bindHumanoid(child)
-				dmvsInfectionMarkDirty()
-			end
-		end)
-	end
-	local function setupPlayerEvents(p)
-		if not p or p == player or not p.Parent then
-			return
-		end
-		disconnectPlayerTeamEvents(p)
-		dmvsTeamPlayerConnections[p] = {
-		p:GetPropertyChangedSignal("Team"):Connect(updateEnemy),
-		p:GetPropertyChangedSignal("TeamColor"):Connect(updateEnemy),
-		p:GetAttributeChangedSignal("Team"):Connect(updateEnemy),
-		p:GetAttributeChangedSignal("team"):Connect(updateEnemy),
-		p:GetAttributeChangedSignal("Game"):Connect(updateEnemy),
-		p:GetAttributeChangedSignal("MatchId"):Connect(updateEnemy),
-		p.AttributeChanged:Connect(function(name)
-			if name == "InfectionPatientZero" or name == "InfectionInfected"
-				or name == "IsInfected" or name == "Infected"
-				or name == "IsZombie" or name == "Zombie" then
-				dmvsInfectionMarkDirty()
-				updateEnemy()
-			end
-		end),
-		p.CharacterAdded:Connect(function(character)
-			dmvsWatchInfectionCharacter(p, character)
-			dmvsInfectionMarkDirty()
-			updateEnemy()
-		end),
-		p.CharacterRemoving:Connect(function(character)
-			dmvsWatchInfectionCharacter(p, nil)
-			dmvsInfectionMarkDirty()
-			if dmvsClearTargetParts then
-				dmvsClearTargetParts(character)
-			end
-		end)
-		}
-		dmvsWatchInfectionCharacter(p, p.Character)
-		updateEnemy()
-	end
-	local uzTargetConnections = {}
-	local uzTargetMonitorActive = false
-	local uzTargetMonitorSession = 0
-	local function uzMonitorConnection(connection)
-		uzTargetConnections[#uzTargetConnections + 1] = connection
-		return connection
-	end
-	local function uzStartTargetMonitor()
-		if uzTargetMonitorActive then
-			return
-		end
-		uzTargetMonitorActive = true
-		uzTargetMonitorSession += 1
-		local session = uzTargetMonitorSession
-		local function localChanged()
-			updateMyTeam();
-			dmvsInfectionMarkDirty()
-		end
-		for _, name in ipairs({"Team", "TeamColor"}) do
-			uzMonitorConnection(player:GetPropertyChangedSignal(name):Connect(localChanged))
-		end
-		for _, name in ipairs({"Team", "team", "Game", "MatchId", "GameMode", "MatchMode", "Mode"}) do
-			uzMonitorConnection(player:GetAttributeChangedSignal(name):Connect(localChanged))
-		end
-		uzMonitorConnection(player.AttributeChanged:Connect(function(name)
-			if name == "InfectionPatientZero" or name == "InfectionInfected" or name == "IsInfected"
-				or name == "Infected" or name == "IsZombie" or name == "Zombie" then
-				dmvsInfectionMarkDirty()
-			end
-		end))
-		uzMonitorConnection(player.CharacterAdded:Connect(dmvsInfectionMarkDirty))
-		uzMonitorConnection(playerGui.DescendantAdded:Connect(function(instance)
-			if instance.Name == "IngameScore" or instance.Name == "TeamRed" or instance.Name == "TeamBlue" then
-				dmvsInvalidateScoreboard();
-				dmvsInfectionMarkDirty()
-			end
-		end))
-		uzMonitorConnection(playerGui.DescendantRemoving:Connect(function(instance)
-			if instance == dmvsTeamResolverState.Scoreboard or instance.Name == "IngameScore"
-				or instance.Name == "TeamRed" or instance.Name == "TeamBlue" then
-				dmvsInvalidateScoreboard();
-				dmvsInfectionMarkDirty()
-			end
-		end))
-		for _, other in ipairs(Players:GetPlayers()) do
-			if other ~= player then
-				setupPlayerEvents(other)
-			end
-		end
-		uzMonitorConnection(Players.PlayerAdded:Connect(function(other)
-			dmvsInfectionState.LateJoiners[other] = true
-			setupPlayerEvents(other)
-			dmvsInfectionMarkDirty()
-		end))
-		uzMonitorConnection(Players.PlayerRemoving:Connect(function(other)
-			disconnectPlayerTeamEvents(other)
-			for i = #dmvsInfectionState.Pending, 1, -1 do
-				local entry = dmvsInfectionState.Pending[i]
-				if entry.Killer == other or entry.Victim == other then
-					table.remove(dmvsInfectionState.Pending, i)
-				end
-			end
-			for _, bucket in ipairs({"Converted", "ConvertedAt", "LateJoiners", "Inferred", "Targets", "RoleTeams"}) do
-				dmvsInfectionState[bucket][other] = nil
-			end
-			updateEnemy()
-		end))
-		dmvsInvalidateScoreboard()
-		dmvsInfectionMarkDirty()
-		task.spawn(function()
-			local registered = {}
-			local listeners = {
-			["RE/Combat/Killed"] = dmvsInfectionOnKill,
-			["RE/Match/PlayerRespawned"] = dmvsInfectionMarkDirty,
-			["RE/Match/StartRoundGui"] = function()
-				dmvsClearInfectionRound(false)
-			end,
-			["RE/Match/MatchResults"] = function()
-				if dmvsInfectionState.Active then
-					dmvsClearInfectionRound(true)
-				end
-			end
-			}
-			while uzTargetMonitorActive and session == uzTargetMonitorSession do
-				local packages = ReplicatedStorage:FindFirstChild("Packages")
-				local networking = packages and packages:FindFirstChild("Networking")
-				local finished = true
-				for name, callback in pairs(listeners) do
-					if not registered[name] then
-						local remote = networking and networking:FindFirstChild(name)
-						if remote and remote:IsA("RemoteEvent") then
-							uzMonitorConnection(remote.OnClientEvent:Connect(callback))
-							registered[name] = true
-						else
-							finished = false
-						end
-					end
-				end
-				if finished then
-					break
-				end
-				task.wait(2)
-			end
-		end)
-	end
-	local function uzStopTargetMonitor()
-		if not uzTargetMonitorActive then
-			return
-		end
-		uzTargetMonitorActive = false
-		uzTargetMonitorSession += 1
-		dmvsDisconnectConnectionList(uzTargetConnections)
-		for other in pairs(dmvsTeamPlayerConnections) do
-			disconnectPlayerTeamEvents(other)
-		end
-		dmvsDisconnectConnectionList(dmvsTeamResolverState.WatchConnections)
-		dmvsTeamResolverState.Scoreboard = nil
-		dmvsTeamResolverState.Snapshot = {}
-		dmvsTeamResolverState.InGame = false
-		dmvsTeamResolverState.Dirty = true
-		dmvsClearInfectionRound(false)
-	end
-	uzRefreshTargetMonitor = function()
-		if autoShootEnabled or autoShootAgresivoEnabled or silentAimManualEnabled
-			or silentAimFovEnabled or triggerEnabled or (getgenv().UZ_CL and getgenv().UZ_CL.on) or (getgenv().UZ_SK and getgenv().UZ_SK.on)
-			or (getgenv().UZ_AT and (getgenv().UZ_AT.on or getgenv().UZ_AT.visual)) or equipGunEnabled or (espEnabled and espSettings.Glow)
-			or hitboxEnabled or KillAllEnabled or (KillAllInstance2 and KillAllInstance2.running) then
-			uzStartTargetMonitor()
-		else
-			uzStopTargetMonitor()
-		end
-	end
-	isEnemy = function(targetPlayer)
-		if getgenv().UzStaff(targetPlayer) then
-			return false
-		end
-		if not dmvsIsInSameGame(targetPlayer) or not targetPlayer.Character then
-			return false
-		end
-		if not dmvsIsTargetAlive(targetPlayer) then
-			return false
-		end
-		return dmvsPlayersAreEnemies(player, targetPlayer)
-	end
-	esEnemigoValido = function(other)
-		if not isEnemy(other) then
-			return false
-		end
-		local character = other.Character
-		return character ~= nil and not character:FindFirstChildOfClass("ForceField")
-		and dmvsIsTargetAlive(other)
-	end
-	local SAFE_ZONES = {
-	{Center = Vector3.new(-320.50, 280.82, 16.00), Radius = 500},
-	{Center = Vector3.new(1564.14, -155.45, 40.04), Radius = 300}
-	}
-	getgenv().UZ_SAFE_ZONES = SAFE_ZONES
-	getgenv().UZ_DMVS = {
-	team = dmvsResolvePlayerTeam,
-	infection = dmvsIsInfectionMode,
-	roster = function()
-		return dmvsRefreshScoreboardTeams(false)
-	end,
-	}
-	estaEnLobby = function()
-		local character = player.Character
-		if not character then
-			return true
-		end
-		if character:FindFirstChildOfClass("ForceField") then
-			return true
-		end
-		if player.Team then
-			local name = player.Team.Name:lower()
-			if name:find("lobby") or name:find("spectat") or name:find("espectador")
-				or name:find("menu") or name:find("dead") then
-				return true
-			end
-		end
-		local root = character:FindFirstChild("HumanoidRootPart")
-		if root then
-			for _, zone in ipairs(SAFE_ZONES) do
-				if (root.Position - zone.Center).Magnitude <= zone.Radius then
-					return true
-				end
-			end
-		end
-		return false
-	end
-	IsInMatchStrict = function()
-		if estaEnLobby() then
-			return false
-		end
-		dmvsRefreshScoreboardTeams(false)
-		return dmvsTeamResolverState.InGame or dmvsIsInfectionMode()
-	end
-	esCuchillo = function(tool)
-		if not tool or not tool:IsA("Tool") then
-			return false
-		end
-		if tool:FindFirstChild("Slash") or tool:FindFirstChild("SlashStart") then
-			return true
-		end
-		local name = tool.Name:lower()
-		return name:find("knife", 1, true) ~= nil or name:find("cuchillo", 1, true) ~= nil
-		or name:find("dagger", 1, true) ~= nil
-	end
-	esPistola = function(tool)
-		if not tool or not tool:IsA("Tool") then
-			return false
-		end
-		local beam = tool:FindFirstChild("showBeam")
-		return beam ~= nil and beam:IsA("RemoteEvent")
-	end
-	obtenerPistola = function()
-		local character = player.Character
-		if character then
-			for _, tool in ipairs(character:GetChildren()) do
-				if esPistola(tool) then
-					return tool
-				end
-			end
-		end
-		local backpack = player:FindFirstChildOfClass("Backpack")
-		if backpack then
-			for _, tool in ipairs(backpack:GetChildren()) do
-				if esPistola(tool) then
-					return tool
-				end
-			end
-		end
-		return nil
-	end
-end
-
-getgenv().__UzHbOrig = getgenv().__UzHbOrig or setmetatable({}, { __mode = "k" })
-local function hbRestaurar(part)
-	local o = getgenv().__UzHbOrig[part]
-	if not o then
-		return
-	end
-	getgenv().__UzHbOrig[part] = nil
-	if part.Parent then
-		pcall(function()
-			part.Size, part.Transparency, part.Color = o.Size, o.Transparency, o.Color
-			part.CanCollide, part.Massless = o.CanCollide, o.Massless
-		end)
-	end
-end
-local function limpiarHitboxes()
-	for part in pairs(getgenv().__UzHbOrig) do
-		hbRestaurar(part)
-	end
-	for _, targetPlayer in ipairs(Players:GetPlayers()) do
-		local character = targetPlayer.Character
-		local viejo = character and character:FindFirstChild("GhostHitbox")
-		if viejo then
-			viejo:Destroy()
-		end
-	end
-end
-do
-	local uzHitboxWorkerRunning = false
-	local function tpkOn()
-		return getgenv().UZ_TPK ~= nil and getgenv().UZ_TPK.on == true
-	end
-	local function hbModo()
-		local c = player.Character
-		local t = c and c:FindFirstChildOfClass("Tool")
-		if autoShootAgresivoEnabled and autoShootTargetPart == "Hitbox invisible"
-			and ((t and not esCuchillo(t)) or (not t and equipGunEnabled)) then
-			return 28, true
-		end
-		if tpkOn() then
-			return 14, true
-		end
-		if hitboxEnabled then
-			return hitboxSize, hitboxInvisible
-		end
-		return nil
-	end
-	uzStartHitboxWorker = function()
-		if uzHitboxWorkerRunning or not (hitboxEnabled or autoShootAgresivoEnabled or tpkOn()) then
-			return
-		end
-		uzHitboxWorkerRunning = true
-		if getgenv().__UzHbStep then
-			pcall(function()
-				getgenv().__UzHbStep:Disconnect()
-			end)
-		end
-		getgenv().__UzHbStep = RunService.Stepped:Connect(function()
-			for part in pairs(getgenv().__UzHbOrig) do
-				if part.Parent and part.CanCollide then
-					part.CanCollide = false
-				end
-			end
-		end)
-		task.spawn(function()
-			while hitboxEnabled or autoShootAgresivoEnabled or tpkOn() do
-				task.wait(0.2)
-				if not (hitboxEnabled or autoShootAgresivoEnabled or tpkOn()) then
-					break
-				end
-				if not IsInMatchStrict() then
-					limpiarHitboxes()
-					continue
-				end
-				local tamHb, invisHb = hbModo()
-				if not tamHb then
-					limpiarHitboxes()
-					continue
-				end
-				local tamanoObjetivo = Vector3.new(tamHb, tamHb, tamHb)
-				local transObjetivo = invisHb and 1 or 0.6
-				local orig = getgenv().__UzHbOrig
-				for _, targetPlayer in ipairs(Players:GetPlayers()) do
-					if targetPlayer ~= player then
-						local character = targetPlayer.Character
-						local rootPart = character and character:FindFirstChild("HumanoidRootPart")
-						local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-						if rootPart and humanoid and humanoid.Health > 0 and isEnemy(targetPlayer) then
-							if not orig[rootPart] then
-								orig[rootPart] = { Size = rootPart.Size, Transparency = rootPart.Transparency, Color = rootPart.Color,
-								CanCollide = rootPart.CanCollide, Massless = rootPart.Massless }
-							end
-							pcall(function()
-								if rootPart.Size ~= tamanoObjetivo then
-									rootPart.Size = tamanoObjetivo
-								end
-								if rootPart.Transparency ~= transObjetivo then
-									rootPart.Transparency = transObjetivo
-								end
-								if rootPart.Color ~= hitboxColor then
-									rootPart.Color = hitboxColor
-								end
-								if rootPart.CanCollide then
-									rootPart.CanCollide = false
-								end
-							end)
-						elseif rootPart then
-							hbRestaurar(rootPart)
-						end
-					end
-				end
-				for part in pairs(orig) do
-					if not part.Parent then
-						orig[part] = nil
-					end
-				end
-			end
-			uzHitboxWorkerRunning = false
-			if not (hitboxEnabled or autoShootAgresivoEnabled or tpkOn()) then
-				if getgenv().__UzHbStep then
-					pcall(function()
-						getgenv().__UzHbStep:Disconnect()
-					end)
-					getgenv().__UzHbStep = nil
-				end
-				limpiarHitboxes()
-			end
-		end)
-	end
-end
-
-CombatTab:Section({ Title = "Hitbox" })
-
-CombatTab:Toggle({
-	Title = "Hitbox Expander",
-	Desc = "Enlarges enemy hitboxes during a match.",
-	Value = false,
-	Callback = function(value)
-		hitboxEnabled = value == true
-		if uzRefreshTargetMonitor then
-			uzRefreshTargetMonitor()
-		end
-		if hitboxEnabled and uzStartHitboxWorker then
-			uzStartHitboxWorker()
-		end
-	end,
-})
-
-CombatTab:Toggle({
-	Title = "Hitbox Invisible",
-	Desc = "Hides the expanded hitbox.",
-	Track = false,
-	Value = false,
-	Callback = function(value)
-		hitboxInvisible = value == true
-	end,
-})
-
-CombatTab:Slider({
-	Title = "Tamaño de Hitbox",
-	Min = 1,
-	Max = 15,
-	Step = 0.5,
-	Value = hitboxSize,
-	Flag = "Hitbox/Tamano",
-	Callback = function(value)
-		hitboxSize = tonumber(value) or hitboxSize
-	end,
-})
-
-do
-    local ConnectionManager = {}
-    ConnectionManager.__index = ConnectionManager
-    function ConnectionManager.new()
-        return setmetatable({ list = {} }, ConnectionManager)
-    end
-    function ConnectionManager:Add(conn)
-        if conn then
-            self.list[#self.list + 1] = conn
-        end
-        return conn
-    end
-    function ConnectionManager:Cleanup()
-        for i = #self.list, 1, -1 do
-            local c = self.list[i]
-            self.list[i] = nil
-            if c then
-                pcall(function()
-                    if c.Connected ~= false then
-                        c:Disconnect()
-                    end
-                end)
-            end
-        end
-    end
-
-    local KILLALL_MOVE_SPEED               = 30
-    local KILLALL_APPROACH_DISTANCE        = 2.0
-    local KILLALL_APPROACH_TOLERANCE       = 0.35
-    local KILLALL_SWING_INTERVAL           = 0.3
-    local KILLALL_SAFE_GROUND_THRESHOLD    = 3
-    local KILLALL_STICK_MAX_TIME           = 1.8
-    local KILLALL_STICK_MAX_DISTANCE       = 20
-    local KILLALL_VOID_PROTECTION          = 15
-    local KILLALL_HEALTH_STALL_TIME        = 1.2
-    local KILLALL_TARGET_GRACE_TIME        = 1.2
-    local KILLALL_PITCH_DEGREES            = 90
-    local KILLALL_HEIGHT_OFFSET            = 1.9
-    local KILL
