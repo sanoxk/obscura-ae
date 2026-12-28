@@ -2586,7 +2586,7 @@ local function quickDrawIcon(parent, kind, color)
 		ring(11, 9, 7, 1.6)
 		line(11, 13, 11, 21, 1.8)
 		line(7, 14, 15, 14, 1.8)
-		line(11, 21, 7, 26, 1.8)
+		line(11, 19, 8, 22, 1.8)
 	elseif kind == "HIDE" then
 		line(5, 5, 17, 17, 1.8)
 		line(17, 5, 5, 17, 1.8)
@@ -2876,12 +2876,12 @@ local RestoreEdge = quickMake("UIStroke", {
 	Thickness = 1.5,
 	Transparency = 0.18 + quickConfig.opacity * 0.65,
 }, QuickRestore)
-local RestoreParts = quickDrawIcon(QuickRestore, "AIM", QUICK_COLORS.accent)
-for _, part in ipairs(RestoreParts) do
-	if part:IsA("GuiObject") then
-		part.Position = part.Position + UDim2.fromOffset(-19, -10)
-	end
-end
+local RestoreParts = {
+	quickRing(QuickRestore, 21, 21, 18, QUICK_COLORS.accent, 1.8, 111),
+	quickLine(QuickRestore, 21, 13, 21, 29, QUICK_COLORS.accent, 1.8, 111),
+	quickLine(QuickRestore, 13, 21, 29, 21, QUICK_COLORS.accent, 1.8, 111),
+	quickDot(QuickRestore, 21, 21, 4, QUICK_COLORS.accent, 112),
+}
 
 QuickRestore.Activated:Connect(function()
 	QuickBar.Position = QuickRestore.Position
