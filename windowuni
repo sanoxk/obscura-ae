@@ -1633,44 +1633,6 @@ function Library:CreateWindow(config)
 		return page
 	end
 
-	function Window:FlightPad()
-		local pad = { up = false, down = false }
-		local holder = frame({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.45, 0), Size = UDim2.fromOffset(54, 116), ZIndex = 9 }, gui)
-		list(holder, 8)
-		local held, released, unfocused = {}, nil, nil
-		for index, key in ipairs({ "up", "down" }) do
-			local button = make("TextButton", { Size = UDim2.fromOffset(54, 54), BackgroundColor3 = C.surface, BackgroundTransparency = 0.15, Text = "", LayoutOrder = index }, holder)
-			corner(button, 14)
-			stroke(button, C.accent, 0.5)
-			icon(key, 24, C.text, button).Position = UDim2.fromOffset(15, 15)
-			button.InputBegan:Connect(function(input)
-				if isPress(input) then
-					held[input] = key
-					pad[key] = true
-				end
-			end)
-		end
-		released = connect(UserInputService.InputEnded, function(input)
-			local key = held[input]
-			if not key and input.UserInputType == Enum.UserInputType.MouseButton1 then
-				pad.up, pad.down = false, false
-				table.clear(held)
-			elseif key then
-				held[input] = nil
-				pad[key] = false
-			end
-		end)
-		unfocused = connect(UserInputService.WindowFocusReleased, function()
-			pad.up, pad.down = false, false
-			table.clear(held)
-		end)
-		function pad:Destroy()
-			released:Disconnect()
-			unfocused:Disconnect()
-			holder:Destroy()
-		end
-		return pad
-	end
 
 	local currentTab
 	local function placeSelector(instant)
@@ -1882,7 +1844,6 @@ local settings = {
 	walkSpeed = 32,
 	cframeSpeed = 40,
 	jumpPower = 80,
-	flySpeed = 60,
 	hitboxSize = 8,
 	hitboxInvisible = false,
 	teamCheck = true,
@@ -1985,11 +1946,9 @@ end, function()
 	}
 end)
 
-local flying = false
-
 local setCFrameSpeed = feature(RunService.Heartbeat, function(delta)
 	local _, humanoid, root = getCharacter()
-	if humanoid and root and humanoid.Health > 0 and not flying then
+	if humanoid and root and humanoid.Health > 0 then
 		root.CFrame += humanoid.MoveDirection * (settings.cframeSpeed * delta)
 	end
 end)
@@ -1999,7 +1958,7 @@ local jumpRequested, verticalVelocity, jumpRequestConnection = false, 0, nil
 
 local setInfiniteJump = feature(RunService.Stepped, function(_, delta)
 	local _, humanoid, root = getCharacter()
-	if not humanoid or not root or humanoid.Health <= 0 or flying then return end
+	if not humanoid or not root or humanoid.Health <= 0 then return end
 	if jumpRequested and not (UserInputService:IsKeyDown(Enum.KeyCode.Space) or humanoid.Jump) then
 		jumpRequested = false
 	end
@@ -2039,100 +1998,6 @@ end, function()
 		end
 	end
 	table.clear(savedCollisions)
-end)
-
-local controls
-pcall(function()
-	controls = require(player:WaitForChild("PlayerScripts", 5):WaitForChild("PlayerModule", 5)):GetControls()
-end)
-
-local function moveInput(humanoid, camera)
-	if controls then
-		local ok, vector = pcall(controls.GetMoveVector, controls)
-		if ok then return vector end
-	end
-	local look, right = camera.CFrame.LookVector, camera.CFrame.RightVector
-	local flat = Vector3.new(look.X, 0, look.Z)
-	if flat.Magnitude < 0.01 then return Vector3.zero end
-	local move = humanoid.MoveDirection
-	return Vector3.new(move:Dot(right), 0, -move:Dot(flat.Unit))
-end
-
-local flight, flightPad
-
-local function releaseFlight()
-	if not flight then return end
-	flight.mover:Destroy()
-	flight.aligner:Destroy()
-	flight.attachment:Destroy()
-	if flight.humanoid.Parent then
-		flight.humanoid.PlatformStand = false
-	end
-	if flight.root.Parent then
-		flight.root.AssemblyLinearVelocity = Vector3.zero
-	end
-	flight = nil
-end
-
-local function buildFlight(humanoid, root)
-	local attachment = Instance.new("Attachment")
-	attachment.Parent = root
-	local mover = Instance.new("LinearVelocity")
-	mover.Attachment0 = attachment
-	mover.RelativeTo = Enum.ActuatorRelativeTo.World
-	mover.MaxForce = math.huge
-	mover.VectorVelocity = Vector3.zero
-	mover.Parent = root
-	local aligner = Instance.new("AlignOrientation")
-	aligner.Attachment0 = attachment
-	aligner.Mode = Enum.OrientationAlignmentMode.OneAttachment
-	aligner.MaxTorque = math.huge
-	aligner.Responsiveness = 60
-	aligner.CFrame = root.CFrame
-	aligner.Parent = root
-	flight = { humanoid = humanoid, root = root, attachment = attachment, mover = mover, aligner = aligner }
-end
-
-local setFly = feature(RunService.Stepped, function()
-	local _, humanoid, root = getCharacter()
-	local camera = workspace.CurrentCamera
-	if not humanoid or not root or not camera or humanoid.Health <= 0 then
-		releaseFlight()
-		return
-	end
-	if not flight or flight.root ~= root then
-		releaseFlight()
-		buildFlight(humanoid, root)
-	end
-	humanoid.PlatformStand = true
-	local input = moveInput(humanoid, camera)
-	local lift = 0
-	if not UserInputService:GetFocusedTextBox() then
-		if UserInputService:IsKeyDown(Enum.KeyCode.Space) then lift += 1 end
-		if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then lift -= 1 end
-	end
-	if flightPad then
-		if flightPad.up then lift += 1 end
-		if flightPad.down then lift -= 1 end
-	end
-	local direction = camera.CFrame.LookVector * -input.Z + camera.CFrame.RightVector * input.X + Vector3.new(0, lift, 0)
-	if direction.Magnitude > 1 then
-		direction = direction.Unit
-	end
-	flight.mover.VectorVelocity = direction * settings.flySpeed
-	flight.aligner.CFrame = camera.CFrame.Rotation
-end, function()
-	flying = false
-	releaseFlight()
-	if flightPad then
-		flightPad:Destroy()
-		flightPad = nil
-	end
-end, function()
-	flying = true
-	if UserInputService.TouchEnabled then
-		flightPad = Window:FlightPad()
-	end
 end)
 
 local boxed = {}
@@ -2355,11 +2220,63 @@ local setAntiAfk = feature(player.Idled, function()
 	virtualUser:ClickButton2(Vector2.new())
 end)
 
+
+local ghostEnabled = false
+local ghostOriginal = {}
+
+local function applyGhost(character)
+	if not character then return end
+	for _, object in ipairs(character:GetDescendants()) do
+		if object:IsA("BasePart") then
+			if ghostOriginal[object] == nil then
+				ghostOriginal[object] = object.LocalTransparencyModifier
+			end
+			object.LocalTransparencyModifier = math.max(ghostOriginal[object], 0.62)
+		end
+	end
+end
+
+local function restoreGhost()
+	for part, transparency in pairs(ghostOriginal) do
+		if part.Parent then
+			part.LocalTransparencyModifier = transparency
+		end
+		ghostOriginal[part] = nil
+	end
+end
+
+local function setGhost(value)
+	ghostEnabled = value == true
+	if ghostEnabled then
+		applyGhost(player.Character)
+	else
+		restoreGhost()
+	end
+end
+
+local ghostRespawnConnection = player.CharacterAdded:Connect(function(character)
+	if ghostEnabled then
+		task.delay(0.25, function()
+			if ghostEnabled and player.Character == character then
+				applyGhost(character)
+			end
+		end)
+	end
+end)
+
+Window:OnDestroy(function()
+	setGhost(false)
+	ghostRespawnConnection:Disconnect()
+end)
+
 local function set(key)
 	return function(value)
 		settings[key] = value
 	end
 end
+
+local quickUpdate
+local quickJumpControl, quickHitboxControl, quickEspControl, quickGhostControl
 
 local Cheats = Window:Tab({ Title = "Cheats", Icon = "cheats", Tracked = true })
 local PlayerTab = Cheats:SubTab("Player")
@@ -2372,20 +2289,28 @@ PlayerTab:Slider({ Title = "WalkSpeed value", Min = 16, Max = 200, Value = setti
 PlayerTab:Toggle({ Title = "CFrame speed", Desc = "Extra movement for games that lock WalkSpeed.", Callback = setCFrameSpeed })
 PlayerTab:Slider({ Title = "CFrame studs per second", Min = 10, Max = 200, Value = settings.cframeSpeed, Callback = set("cframeSpeed") })
 
-PlayerTab:Section({ Title = "Flight", Side = "Right" })
-PlayerTab:Toggle({ Title = "Fly", Desc = "Follows the camera. Space and Ctrl, or the on-screen arrows.", Callback = setFly })
-PlayerTab:Slider({ Title = "Fly speed", Min = 10, Max = 250, Value = settings.flySpeed, Callback = set("flySpeed") })
-
 PlayerTab:Section({ Title = "Jump", Side = "Left" })
-PlayerTab:Toggle({ Title = "Infinite Jump", Desc = "Smooth lift while jump is held.", Callback = setInfiniteJump })
+quickJumpControl = PlayerTab:Toggle({ Title = "Infinite Jump", Desc = "Smooth lift while jump is held.", Flag = "Quick/Jump", Callback = function(value)
+	setInfiniteJump(value)
+	if quickUpdate then quickUpdate("JUMP", value) end
+end })
 PlayerTab:Toggle({ Title = "Jump power", Callback = setJumpPower })
 PlayerTab:Slider({ Title = "Jump power value", Min = 50, Max = 300, Value = settings.jumpPower, Callback = set("jumpPower") })
+
+PlayerTab:Section({ Title = "Visual mode", Side = "Right" })
+quickGhostControl = PlayerTab:Toggle({ Title = "Ghost", Desc = "Local-only translucent appearance.", Flag = "Quick/Ghost", Callback = function(value)
+	setGhost(value)
+	if quickUpdate then quickUpdate("GHOST", value) end
+end })
 
 PlayerTab:Section({ Title = "Collision", Side = "Right" })
 PlayerTab:Toggle({ Title = "Noclip", Desc = "Walk through parts.", Callback = setNoclip })
 
 CombatTab:Section({ Title = "Hitbox", Side = "Left" })
-CombatTab:Toggle({ Title = "Hitbox Expander", Desc = "Enlarges other players' root part on your client.", Callback = setHitbox })
+quickHitboxControl = CombatTab:Toggle({ Title = "Hitbox Expander", Desc = "Enlarges other players' root part on your client.", Flag = "Quick/Hitbox", Callback = function(value)
+	setHitbox(value)
+	if quickUpdate then quickUpdate("HITBOX", value) end
+end })
 CombatTab:Slider({ Title = "Hitbox size", Min = 2, Max = 30, Step = 0.5, Value = settings.hitboxSize, Callback = set("hitboxSize") })
 CombatTab:Toggle({ Title = "Invisible hitbox", Track = false, Callback = set("hitboxInvisible") })
 
@@ -2433,7 +2358,10 @@ end)
 local Pov = Window:Tab({ Title = "Pov", Icon = "pov", Tracked = true })
 
 local Esp = Pov:Section({ Title = "ESP", Side = "Left" })
-Esp:Toggle({ Title = "ESP", Desc = "Draws other players through walls.", Callback = setEsp })
+quickEspControl = Esp:Toggle({ Title = "ESP", Desc = "Draws other players through walls.", Flag = "Quick/ESP", Callback = function(value)
+	setEsp(value)
+	if quickUpdate then quickUpdate("ESP", value) end
+end })
 for _, option in ipairs({
 	{ "Boxes", "espBox" },
 	{ "Names", "espName" },
@@ -2502,6 +2430,587 @@ Community:Image({ Image = DISCORD_IMAGE, Color = Color3.fromRGB(88, 101, 242), H
 Community:Copy({ Title = "discord.gg/3Eyam42gNQ", Text = DISCORD_LINK })
 
 Window:Finish()
+
+
+local QuickHttp = game:GetService("HttpService")
+local QuickInput = game:GetService("UserInputService")
+local QUICK_CONFIG = "ObscuraAE_QuickControls.json"
+local quickConfig = {
+	x = 0.89,
+	y = 0.52,
+	opacity = 0.18,
+	pinned = false,
+}
+
+pcall(function()
+	if type(isfile) == "function" and isfile(QUICK_CONFIG) then
+		local saved = QuickHttp:JSONDecode(readfile(QUICK_CONFIG))
+		if type(saved.x) == "number" then quickConfig.x = math.clamp(saved.x, 0.02, 0.98) end
+		if type(saved.y) == "number" then quickConfig.y = math.clamp(saved.y, 0.02, 0.98) end
+		if type(saved.opacity) == "number" then quickConfig.opacity = math.clamp(saved.opacity, 0, 0.8) end
+		if type(saved.pinned) == "boolean" then quickConfig.pinned = saved.pinned end
+	end
+end)
+
+local QUICK_COLORS = {
+	panel = Color3.fromRGB(9, 15, 23),
+	tile = Color3.fromRGB(16, 24, 34),
+	border = Color3.fromRGB(43, 59, 75),
+	text = Color3.fromRGB(224, 234, 242),
+	muted = Color3.fromRGB(125, 143, 159),
+	accent = Color3.fromRGB(58, 207, 209),
+	accentBack = Color3.fromRGB(9, 39, 48),
+}
+
+local function quickMake(className, properties, parent)
+	local object = Instance.new(className)
+	for property, value in pairs(properties or {}) do
+		object[property] = value
+	end
+	object.Parent = parent
+	return object
+end
+
+local function quickLine(parent, x1, y1, x2, y2, color, thickness, zIndex)
+	local dx, dy = x2 - x1, y2 - y1
+	local line = quickMake("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset((x1 + x2) * 0.5, (y1 + y2) * 0.5),
+		Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), thickness or 2),
+		Rotation = math.deg(math.atan2(dy, dx)),
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		ZIndex = zIndex or 104,
+	}, parent)
+	quickMake("UICorner", { CornerRadius = UDim.new(1, 0) }, line)
+	return line
+end
+
+local function quickRing(parent, x, y, size, color, thickness, zIndex)
+	local ring = quickMake("Frame", {
+		Position = UDim2.fromOffset(x - size * 0.5, y - size * 0.5),
+		Size = UDim2.fromOffset(size, size),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = zIndex or 104,
+	}, parent)
+	quickMake("UICorner", { CornerRadius = UDim.new(1, 0) }, ring)
+	return quickMake("UIStroke", {
+		Color = color,
+		Thickness = thickness or 2,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, ring)
+end
+
+local function quickDot(parent, x, y, size, color, zIndex)
+	local dot = quickMake("Frame", {
+		Position = UDim2.fromOffset(x - size * 0.5, y - size * 0.5),
+		Size = UDim2.fromOffset(size, size),
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		ZIndex = zIndex or 104,
+	}, parent)
+	quickMake("UICorner", { CornerRadius = UDim.new(1, 0) }, dot)
+	return dot
+end
+
+local function quickDrawIcon(parent, kind, color)
+	local parts = {}
+	local function line(x1, y1, x2, y2, width)
+		table.insert(parts, quickLine(parent, x1, y1, x2, y2, color, width, 104))
+	end
+	local function ring(x, y, size, width)
+		table.insert(parts, quickRing(parent, x, y, size, color, width, 104))
+	end
+	local function dot(x, y, size)
+		table.insert(parts, quickDot(parent, x, y, size, color, 105))
+	end
+
+	if kind == "AIM" then
+		ring(38, 21, 21, 1.8)
+		line(38, 7, 38, 13, 1.8)
+		line(38, 29, 38, 35, 1.8)
+		line(24, 21, 30, 21, 1.8)
+		line(46, 21, 52, 21, 1.8)
+		dot(38, 21, 4)
+	elseif kind == "AUTO" then
+		ring(38, 21, 13, 1.8)
+		dot(38, 21, 4)
+		line(38, 5, 38, 10, 2)
+		line(38, 32, 38, 37, 2)
+		line(22, 21, 27, 21, 2)
+		line(49, 21, 54, 21, 2)
+		line(27, 10, 31, 14, 1.6)
+		line(45, 28, 49, 32, 1.6)
+	elseif kind == "HITBOX" then
+		line(27, 10, 49, 10, 2)
+		line(49, 10, 49, 32, 2)
+		line(49, 32, 27, 32, 2)
+		line(27, 32, 27, 10, 2)
+		line(22, 15, 22, 10, 1.8)
+		line(22, 10, 27, 10, 1.8)
+		line(49, 10, 54, 10, 1.8)
+		line(54, 10, 54, 15, 1.8)
+		line(22, 27, 22, 32, 1.8)
+		line(22, 32, 27, 32, 1.8)
+		line(49, 32, 54, 32, 1.8)
+		line(54, 32, 54, 27, 1.8)
+	elseif kind == "GHOST" then
+		ring(38, 13, 12, 1.8)
+		line(29, 32, 33, 25, 1.8)
+		line(33, 25, 43, 25, 1.8)
+		line(43, 25, 47, 32, 1.8)
+		line(29, 32, 47, 32, 1.8)
+		line(29, 32, 29, 36, 1.8)
+		line(47, 32, 47, 36, 1.8)
+		line(29, 36, 34, 33, 1.8)
+		line(34, 33, 38, 36, 1.8)
+		line(38, 36, 42, 33, 1.8)
+		line(42, 33, 47, 36, 1.8)
+	elseif kind == "ESP" then
+		line(20, 21, 29, 13, 1.8)
+		line(29, 13, 47, 13, 1.8)
+		line(47, 13, 56, 21, 1.8)
+		line(56, 21, 47, 29, 1.8)
+		line(47, 29, 29, 29, 1.8)
+		line(29, 29, 20, 21, 1.8)
+		ring(38, 21, 11, 1.8)
+		dot(38, 21, 3)
+	elseif kind == "JUMP" then
+		line(38, 35, 38, 11, 2.2)
+		line(38, 11, 28, 21, 2.2)
+		line(38, 11, 48, 21, 2.2)
+		line(27, 36, 49, 36, 1.8)
+		line(29, 40, 47, 40, 1.4)
+	elseif kind == "PIN" then
+		ring(11, 9, 7, 1.6)
+		line(11, 13, 11, 21, 1.8)
+		line(7, 14, 15, 14, 1.8)
+		line(11, 21, 7, 26, 1.8)
+	elseif kind == "HIDE" then
+		line(5, 5, 17, 17, 1.8)
+		line(17, 5, 5, 17, 1.8)
+	end
+
+	return parts
+end
+
+local function quickSetParts(parts, color)
+	for _, part in ipairs(parts) do
+		if part:IsA("UIStroke") then
+			part.Color = color
+		else
+			part.BackgroundColor3 = color
+		end
+	end
+end
+
+local function quickSave()
+	pcall(function()
+		if type(writefile) == "function" then
+			writefile(QUICK_CONFIG, QuickHttp:JSONEncode(quickConfig))
+		end
+	end)
+end
+
+local QuickBar = quickMake("Frame", {
+	Name = "ObscuraQuickControls",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(quickConfig.x, quickConfig.y),
+	Size = UDim2.fromOffset(180, 286),
+	BackgroundColor3 = QUICK_COLORS.panel,
+	BackgroundTransparency = 0.1,
+	BorderSizePixel = 0,
+	ZIndex = 100,
+}, Window.Gui)
+quickMake("UICorner", { CornerRadius = UDim.new(0, 13) }, QuickBar)
+local QuickBorder = quickMake("UIStroke", {
+	Color = QUICK_COLORS.border,
+	Thickness = 1.2,
+	Transparency = 0.2,
+}, QuickBar)
+
+local QuickHeader = quickMake("Frame", {
+	Size = UDim2.new(1, 0, 0, 28),
+	BackgroundTransparency = 1,
+	Active = true,
+	ZIndex = 101,
+}, QuickBar)
+
+quickMake("TextLabel", {
+	Position = UDim2.fromOffset(10, 6),
+	Size = UDim2.fromOffset(48, 16),
+	BackgroundTransparency = 1,
+	Text = "OBSCURA",
+	Font = Enum.Font.GothamBold,
+	TextSize = 10,
+	TextColor3 = QUICK_COLORS.text,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 103,
+}, QuickHeader)
+
+quickMake("TextLabel", {
+	Position = UDim2.fromOffset(59, 6),
+	Size = UDim2.fromOffset(45, 16),
+	BackgroundTransparency = 1,
+	Text = "QUICK",
+	Font = Enum.Font.GothamMedium,
+	TextSize = 8,
+	TextColor3 = QUICK_COLORS.accent,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 103,
+}, QuickHeader)
+
+local PinButton = quickMake("TextButton", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -31, 0, 3),
+	Size = UDim2.fromOffset(22, 22),
+	BackgroundColor3 = QUICK_COLORS.tile,
+	BackgroundTransparency = 0.08,
+	Text = "",
+	AutoButtonColor = false,
+	ZIndex = 104,
+}, QuickHeader)
+quickMake("UICorner", { CornerRadius = UDim.new(0, 6) }, PinButton)
+local PinParts = quickDrawIcon(PinButton, "PIN", QUICK_COLORS.muted)
+
+local HideButton = quickMake("TextButton", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -5, 0, 3),
+	Size = UDim2.fromOffset(22, 22),
+	BackgroundColor3 = QUICK_COLORS.tile,
+	BackgroundTransparency = 0.08,
+	Text = "",
+	AutoButtonColor = false,
+	ZIndex = 104,
+}, QuickHeader)
+quickMake("UICorner", { CornerRadius = UDim.new(0, 6) }, HideButton)
+local HideParts = quickDrawIcon(HideButton, "HIDE", QUICK_COLORS.muted)
+
+quickMake("Frame", {
+	Position = UDim2.fromOffset(10, 28),
+	Size = UDim2.new(1, -20, 0, 1),
+	BackgroundColor3 = QUICK_COLORS.border,
+	BackgroundTransparency = 0.2,
+	BorderSizePixel = 0,
+	ZIndex = 102,
+}, QuickBar)
+
+local quickItems = {
+	{ Key = "AIM", Label = "SILENT AIM", Icon = "AIM", Control = nil },
+	{ Key = "AUTO", Label = "AUTO SHOOT", Icon = "AUTO", Control = nil },
+	{ Key = "HITBOX", Label = "HITBOX", Icon = "HITBOX", Control = quickHitboxControl },
+	{ Key = "GHOST", Label = "GHOST", Icon = "GHOST", Control = quickGhostControl },
+	{ Key = "ESP", Label = "ESP", Icon = "ESP", Control = quickEspControl },
+	{ Key = "JUMP", Label = "INF JUMP", Icon = "JUMP", Control = quickJumpControl },
+}
+
+local quickTiles = {}
+
+for index, item in ipairs(quickItems) do
+	local column = (index - 1) % 2
+	local row = math.floor((index - 1) / 2)
+	local button = quickMake("TextButton", {
+		Position = UDim2.fromOffset(10 + column * 84, 34 + row * 67),
+		Size = UDim2.fromOffset(76, 60),
+		BackgroundColor3 = QUICK_COLORS.tile,
+		BackgroundTransparency = 0.08,
+		Text = "",
+		AutoButtonColor = false,
+		BorderSizePixel = 0,
+		ZIndex = 102,
+	}, QuickBar)
+	quickMake("UICorner", { CornerRadius = UDim.new(0, 9) }, button)
+	local edge = quickMake("UIStroke", {
+		Color = QUICK_COLORS.border,
+		Thickness = 1,
+		Transparency = 0.22,
+	}, button)
+	local glyphParts = quickDrawIcon(button, item.Icon, item.Control and QUICK_COLORS.muted or Color3.fromRGB(83, 99, 113))
+	local caption = quickMake("TextLabel", {
+		Position = UDim2.fromOffset(1, 43),
+		Size = UDim2.new(1, -2, 0, 12),
+		BackgroundTransparency = 1,
+		Text = item.Label,
+		Font = Enum.Font.GothamBold,
+		TextSize = 8,
+		TextColor3 = item.Control and QUICK_COLORS.text or Color3.fromRGB(104, 119, 133),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 106,
+	}, button)
+
+	quickTiles[item.Key] = {
+		Button = button,
+		Edge = edge,
+		IconParts = glyphParts,
+		Caption = caption,
+		Control = item.Control,
+		Available = item.Control ~= nil,
+	}
+
+	button.Activated:Connect(function()
+		local data = quickTiles[item.Key]
+		if not data or not data.Available or not data.Control then
+			Window:Notify({
+				Title = "Reserved control",
+				Content = item.Label .. " has no linked function in this build.",
+				Type = "info",
+				Duration = 3,
+			})
+			return
+		end
+		data.Control:Set(not data.Control:Get())
+	end)
+end
+
+quickUpdate = function(name, enabled)
+	local data = quickTiles[name]
+	if not data then return end
+	local active = enabled == true
+	if not data.Available then
+		data.Button.BackgroundColor3 = QUICK_COLORS.tile
+		data.Edge.Color = QUICK_COLORS.border
+		data.Caption.TextColor3 = Color3.fromRGB(104, 119, 133)
+		quickSetParts(data.IconParts, Color3.fromRGB(83, 99, 113))
+		return
+	end
+	data.Button.BackgroundColor3 = active and QUICK_COLORS.accentBack or QUICK_COLORS.tile
+	data.Edge.Color = active and QUICK_COLORS.accent or QUICK_COLORS.border
+	data.Caption.TextColor3 = active and QUICK_COLORS.accent or QUICK_COLORS.text
+	quickSetParts(data.IconParts, active and QUICK_COLORS.accent or QUICK_COLORS.muted)
+end
+
+for _, item in ipairs(quickItems) do
+	if item.Control then
+		quickUpdate(item.Key, item.Control:Get())
+	else
+		quickUpdate(item.Key, false)
+	end
+end
+
+local AlphaLabel = quickMake("TextLabel", {
+	Position = UDim2.fromOffset(11, 238),
+	Size = UDim2.fromOffset(90, 13),
+	BackgroundTransparency = 1,
+	Text = "OPACITY",
+	Font = Enum.Font.GothamBold,
+	TextSize = 8,
+	TextColor3 = QUICK_COLORS.muted,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 103,
+}, QuickBar)
+
+local AlphaValue = quickMake("TextLabel", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -11, 0, 238),
+	Size = UDim2.fromOffset(42, 13),
+	BackgroundTransparency = 1,
+	Text = "18%",
+	Font = Enum.Font.GothamBold,
+	TextSize = 8,
+	TextColor3 = QUICK_COLORS.accent,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	ZIndex = 103,
+}, QuickBar)
+
+local AlphaTrack = quickMake("Frame", {
+	Position = UDim2.fromOffset(11, 260),
+	Size = UDim2.fromOffset(158, 5),
+	BackgroundColor3 = QUICK_COLORS.border,
+	BorderSizePixel = 0,
+	Active = true,
+	ZIndex = 103,
+}, QuickBar)
+quickMake("UICorner", { CornerRadius = UDim.new(1, 0) }, AlphaTrack)
+
+local AlphaFill = quickMake("Frame", {
+	Size = UDim2.fromScale(quickConfig.opacity / 0.8, 1),
+	BackgroundColor3 = QUICK_COLORS.accent,
+	BorderSizePixel = 0,
+	ZIndex = 104,
+}, AlphaTrack)
+quickMake("UICorner", { CornerRadius = UDim.new(1, 0) }, AlphaFill)
+
+local AlphaKnob = quickMake("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(quickConfig.opacity / 0.8, 0.5),
+	Size = UDim2.fromOffset(11, 11),
+	BackgroundColor3 = QUICK_COLORS.text,
+	BorderSizePixel = 0,
+	ZIndex = 105,
+}, AlphaTrack)
+quickMake("UICorner", { CornerRadius = UDim.new(1, 0) }, AlphaKnob)
+
+local function quickRenderOpacity()
+	local alpha = math.clamp(quickConfig.opacity / 0.8, 0, 1)
+	AlphaFill.Size = UDim2.fromScale(alpha, 1)
+	AlphaKnob.Position = UDim2.fromScale(alpha, 0.5)
+	AlphaValue.Text = tostring(math.floor(quickConfig.opacity * 100 + 0.5)) .. "%"
+	QuickBar.BackgroundTransparency = 0.08 + quickConfig.opacity * 0.72
+	QuickBorder.Transparency = 0.18 + quickConfig.opacity * 0.72
+	AlphaTrack.BackgroundTransparency = 0.15 + quickConfig.opacity * 0.55
+	for _, data in pairs(quickTiles) do
+		data.Button.BackgroundTransparency = 0.06 + quickConfig.opacity * 0.65
+		data.Edge.Transparency = 0.2 + quickConfig.opacity * 0.65
+	end
+	PinButton.BackgroundTransparency = 0.06 + quickConfig.opacity * 0.65
+	HideButton.BackgroundTransparency = 0.06 + quickConfig.opacity * 0.65
+end
+quickRenderOpacity()
+
+local QuickRestore = quickMake("TextButton", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = QuickBar.Position,
+	Size = UDim2.fromOffset(42, 42),
+	BackgroundColor3 = QUICK_COLORS.panel,
+	BackgroundTransparency = 0.12 + quickConfig.opacity * 0.65,
+	Text = "",
+	Visible = false,
+	AutoButtonColor = false,
+	BorderSizePixel = 0,
+	ZIndex = 110,
+}, Window.Gui)
+quickMake("UICorner", { CornerRadius = UDim.new(1, 0) }, QuickRestore)
+local RestoreEdge = quickMake("UIStroke", {
+	Color = QUICK_COLORS.accent,
+	Thickness = 1.5,
+	Transparency = 0.18 + quickConfig.opacity * 0.65,
+}, QuickRestore)
+local RestoreParts = quickDrawIcon(QuickRestore, "AIM", QUICK_COLORS.accent)
+for _, part in ipairs(RestoreParts) do
+	if part:IsA("GuiObject") then
+		part.Position = part.Position + UDim2.fromOffset(-19, -10)
+	end
+end
+
+QuickRestore.Activated:Connect(function()
+	QuickBar.Position = QuickRestore.Position
+	QuickBar.Visible = true
+	QuickRestore.Visible = false
+end)
+
+PinButton.Activated:Connect(function()
+	quickConfig.pinned = not quickConfig.pinned
+	quickSetParts(PinParts, quickConfig.pinned and QUICK_COLORS.accent or QUICK_COLORS.muted)
+	quickSave()
+end)
+
+HideButton.Activated:Connect(function()
+	QuickRestore.Position = QuickBar.Position
+	QuickRestore.BackgroundTransparency = 0.12 + quickConfig.opacity * 0.65
+	RestoreEdge.Transparency = 0.18 + quickConfig.opacity * 0.65
+	QuickBar.Visible = false
+	QuickRestore.Visible = true
+end)
+
+quickSetParts(PinParts, quickConfig.pinned and QUICK_COLORS.accent or QUICK_COLORS.muted)
+
+local function quickViewport()
+	local size = Window.Gui.AbsoluteSize
+	if size.X < 1 or size.Y < 1 then
+		local camera = workspace.CurrentCamera
+		size = camera and camera.ViewportSize or Vector2.new(1280, 720)
+	end
+	return size
+end
+
+local function quickSetPosition(x, y)
+	local size = quickViewport()
+	local halfX, halfY = QuickBar.AbsoluteSize.X * 0.5, QuickBar.AbsoluteSize.Y * 0.5
+	x = math.clamp(x, halfX + 8, math.max(halfX + 8, size.X - halfX - 8))
+	y = math.clamp(y, halfY + 8, math.max(halfY + 8, size.Y - halfY - 8))
+	quickConfig.x, quickConfig.y = x / size.X, y / size.Y
+	QuickBar.Position = UDim2.fromScale(quickConfig.x, quickConfig.y)
+	QuickRestore.Position = QuickBar.Position
+end
+
+task.defer(function()
+	local size = quickViewport()
+	quickSetPosition(quickConfig.x * size.X, quickConfig.y * size.Y)
+end)
+
+local quickConnections = {}
+local function quickConnect(signal, callback)
+	local connection = signal:Connect(callback)
+	table.insert(quickConnections, connection)
+	return connection
+end
+
+local quickDragInput, quickDragStart, quickDragOrigin
+QuickHeader.InputBegan:Connect(function(input)
+	if quickConfig.pinned then return end
+	if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+	quickDragInput = input
+	quickDragStart = input.Position
+	quickDragOrigin = QuickBar.AbsolutePosition + QuickBar.AbsoluteSize * 0.5
+end)
+
+local quickOpacityInput
+local function quickApplyOpacity(positionX)
+	local alpha = math.clamp((positionX - AlphaTrack.AbsolutePosition.X) / math.max(1, AlphaTrack.AbsoluteSize.X), 0, 1)
+	quickConfig.opacity = alpha * 0.8
+	quickRenderOpacity()
+end
+
+AlphaTrack.InputBegan:Connect(function(input)
+	if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+	quickOpacityInput = input
+	quickApplyOpacity(input.Position.X)
+end)
+
+quickConnect(QuickInput.InputChanged, function(input)
+	if quickDragInput then
+		local mouseMove = quickDragInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement
+		local touchMove = quickDragInput.UserInputType == Enum.UserInputType.Touch and input == quickDragInput
+		if mouseMove or touchMove then
+			local delta = input.Position - quickDragStart
+			quickSetPosition(quickDragOrigin.X + delta.X, quickDragOrigin.Y + delta.Y)
+		end
+	end
+	if quickOpacityInput then
+		local mouseMove = quickOpacityInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement
+		local touchMove = quickOpacityInput.UserInputType == Enum.UserInputType.Touch and input == quickOpacityInput
+		if mouseMove or touchMove then
+			quickApplyOpacity(input.Position.X)
+		end
+	end
+end)
+
+quickConnect(QuickInput.InputEnded, function(input)
+	if quickDragInput then
+		local ended = input == quickDragInput or (input.UserInputType == Enum.UserInputType.MouseButton1 and quickDragInput.UserInputType == Enum.UserInputType.MouseButton1)
+		if ended then
+			quickDragInput = nil
+			quickSave()
+		end
+	end
+	if quickOpacityInput then
+		local ended = input == quickOpacityInput or (input.UserInputType == Enum.UserInputType.MouseButton1 and quickOpacityInput.UserInputType == Enum.UserInputType.MouseButton1)
+		if ended then
+			quickOpacityInput = nil
+			quickSave()
+		end
+	end
+end)
+
+quickConnect(QuickInput.WindowFocusReleased, function()
+	quickDragInput = nil
+	quickOpacityInput = nil
+end)
+
+quickConnect(Window.Gui:GetPropertyChangedSignal("AbsoluteSize"), function()
+	local size = quickViewport()
+	quickSetPosition(quickConfig.x * size.X, quickConfig.y * size.Y)
+end)
+
+Window:OnDestroy(function()
+	quickSave()
+	for _, connection in ipairs(quickConnections) do
+		connection:Disconnect()
+	end
+	table.clear(quickConnections)
+end)
+
 
 task.spawn(function()
 	local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, game.PlaceId)
