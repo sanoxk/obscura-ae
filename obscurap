@@ -3,7 +3,6 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 
 local LIB_URL = "https://raw.githubusercontent.com/obscuravs/Window/refs/heads/main/obscura.lua"
@@ -36,38 +35,6 @@ function Session.Connect(signal, callback)
 end
 function Session.Spawn(callback, ...)
 	return task.spawn(callback, ...)
-end
-
-local obscuraFeatures = {}
-local function obscuraDefineFeature(key, getter, setter)
-	local entry = { get = getter, set = setter, elements = {}, paints = {} }
-	obscuraFeatures[key] = entry
-	return entry
-end
-local function obscuraSetFeature(key, value)
-	local entry = obscuraFeatures[key]
-	if not entry then
-		return
-	end
-	value = value == true
-	if entry.get() == value then
-		return
-	end
-	entry.set(value)
-	for _, paint in ipairs(entry.paints) do
-		paint(value)
-	end
-	for _, element in ipairs(entry.elements) do
-		pcall(function()
-			element:Set(value)
-		end)
-	end
-end
-local function obscuraBindElement(key, element)
-	local entry = obscuraFeatures[key]
-	if entry and element then
-		entry.elements[#entry.elements + 1] = element
-	end
 end
 
 local hitboxEnabled, hitboxInvisible, hitboxSize = false, false, 32.5
@@ -210,7 +177,6 @@ local Esp = MainTab:SubTab("Visual")
 local Hitbox = MainTab:SubTab("Hitbox")
 local Invisible = MainTab:SubTab("Invisible")
 local Movement = MainTab:SubTab("Cheats")
-local ControlButtons = MainTab:SubTab("Buttons")
 local Developers = CreatorsTab:SubTab("View Creators")
 local Graphics = ExtraTab:SubTab("Graphics")
 
@@ -361,35 +327,22 @@ RunService.Stepped:Connect(function()
 	end
 end)
 
-obscuraDefineFeature("HitboxExpander", function()
-	return hitboxEnabled
-end, function(value)
-	hitboxEnabled = value
-	if not hitboxEnabled then
-		clearHitboxes()
-	end
-end)
-obscuraDefineFeature("HitboxInvisible", function()
-	return hitboxInvisible
-end, function(value)
-	hitboxInvisible = value
-end)
-
 Hitbox:Section({ Title = "Hitbox", Icon = "target" })
-obscuraBindElement("HitboxExpander", Hitbox:Toggle({
+Hitbox:Toggle({
 	Title = "Hitbox Expander",
 	Value = false,
 	Callback = function(value)
-		obscuraSetFeature("HitboxExpander", value)
+		hitboxEnabled = value == true
+		if not hitboxEnabled then clearHitboxes() end
 	end,
-}))
-obscuraBindElement("HitboxInvisible", Hitbox:Toggle({
+})
+Hitbox:Toggle({
 	Title = "Hitbox Invisible",
 	Value = false,
 	Callback = function(value)
-		obscuraSetFeature("HitboxInvisible", value)
+		hitboxInvisible = value == true
 	end,
-}))
+})
 Hitbox:Slider({
 	Title = "Hitbox Size",
 	Min = 1, Max = 40, Step = 0.5,
@@ -1284,28 +1237,6 @@ do
 	Session.StopAim = obscuraaimShutdown
 	env.__ObscuraAimCleanup = obscuraaimShutdown
 
-	local function obscuraaimFeature(key)
-		obscuraDefineFeature(key, function()
-			return obscuraaimState[key]
-		end, function(value)
-			obscuraaimState[key] = value
-			obscuraaimRefresh()
-		end)
-	end
-	obscuraaimFeature("AutoShoot")
-	obscuraaimFeature("AutoShootFull")
-	obscuraaimFeature("AutoEquip")
-	obscuraaimFeature("SilentAim")
-	obscuraaimFeature("SilentPOV")
-	obscuraDefineFeature("ShowPOV", function()
-		return obscuraaimState.ShowPOV
-	end, function(value)
-		obscuraaimState.ShowPOV = value
-		if value then
-			ensurePOVRing()
-		end
-	end)
-
 	local function zonePicker(title, options, key)
 		local index = 1
 		local display = Aim:Note({ Title = title, Text = options[index] })
@@ -1321,51 +1252,59 @@ do
 	end
 
 	Aim:Section({ Title = "Auto Shoot", Icon = "crosshair" })
-	obscuraBindElement("AutoShoot", Aim:Toggle({
+	Aim:Toggle({
 		Title = "Auto Shoot",
 		Value = false,
 		Callback = function(value)
-			obscuraSetFeature("AutoShoot", value)
+			obscuraaimState.AutoShoot = value == true
+			obscuraaimRefresh()
 		end,
-	}))
-	obscuraBindElement("AutoShootFull", Aim:Toggle({
+	})
+	Aim:Toggle({
 		Title = "Auto Shoot Full",
 		Value = false,
 		Callback = function(value)
-			obscuraSetFeature("AutoShootFull", value)
+			obscuraaimState.AutoShootFull = value == true
+			obscuraaimRefresh()
 		end,
-	}))
-	obscuraBindElement("AutoEquip", Aim:Toggle({
+	})
+	Aim:Toggle({
 		Title = "Auto Equip",
 		Value = false,
 		Callback = function(value)
-			obscuraSetFeature("AutoEquip", value)
+			obscuraaimState.AutoEquip = value == true
+			obscuraaimRefresh()
 		end,
-	}))
+	})
 	zonePicker("Auto Zone", AUTO_ZONES, "AutoZone")
 
 	Aim:Section({ Title = "Silent Aim", Icon = "target" })
-	obscuraBindElement("SilentAim", Aim:Toggle({
+	Aim:Toggle({
 		Title = "Silent Aim",
 		Value = false,
 		Callback = function(value)
-			obscuraSetFeature("SilentAim", value)
+			obscuraaimState.SilentAim = value == true
+			obscuraaimRefresh()
 		end,
-	}))
-	obscuraBindElement("SilentPOV", Aim:Toggle({
+	})
+	Aim:Toggle({
 		Title = "Silent Aim POV",
 		Value = false,
 		Callback = function(value)
-			obscuraSetFeature("SilentPOV", value)
+			obscuraaimState.SilentPOV = value == true
+			obscuraaimRefresh()
 		end,
-	}))
-	obscuraBindElement("ShowPOV", Aim:Toggle({
+	})
+	Aim:Toggle({
 		Title = "Show POV",
 		Value = false,
 		Callback = function(value)
-			obscuraSetFeature("ShowPOV", value)
+			obscuraaimState.ShowPOV = value == true
+			if obscuraaimState.ShowPOV then
+				ensurePOVRing()
+			end
 		end,
-	}))
+	})
 	Aim:Slider({
 		Title = "POV Size",
 		Min = 10, Max = 800, Step = 1,
@@ -1411,7 +1350,7 @@ local function teamTargets()
 	return list
 end
 
-local function addEsp(key, title, getTargets, create, draw, destroy)
+local function addEsp(title, getTargets, create, draw, destroy)
 	local objects, connection = {}, nil
 	local function clear()
 		for other, object in pairs(objects) do
@@ -1427,33 +1366,27 @@ local function addEsp(key, title, getTargets, create, draw, destroy)
 		clear()
 	end
 	espStops[#espStops + 1] = stop
-	local function start(value)
-		stop()
-		if value ~= true then return end
-		connection = RunService.RenderStepped:Connect(function()
-			local targets = getTargets()
-			for other, object in pairs(objects) do
-				if not targets[other] then
-					destroy(object)
-					objects[other] = nil
-				end
-			end
-			for other, character in pairs(targets) do
-				objects[other] = objects[other] or create()
-				draw(objects[other], character)
-			end
-		end)
-	end
-	obscuraDefineFeature(key, function()
-		return connection ~= nil
-	end, start)
-	obscuraBindElement(key, Esp:Toggle({
+	Esp:Toggle({
 		Title = title,
 		Value = false,
 		Callback = function(value)
-			obscuraSetFeature(key, value)
+			stop()
+			if value ~= true then return end
+			connection = RunService.RenderStepped:Connect(function()
+				local targets = getTargets()
+				for other, object in pairs(objects) do
+					if not targets[other] then
+						destroy(object)
+						objects[other] = nil
+					end
+				end
+				for other, character in pairs(targets) do
+					objects[other] = objects[other] or create()
+					draw(objects[other], character)
+				end
+			end)
 		end,
-	}))
+	})
 end
 
 local function newHighlight(fill, outline)
@@ -1558,11 +1491,11 @@ local function drawSkeleton(object, character)
 end
 
 Esp:Section({ Title = "Enemy ESP", Icon = "eye" })
-addEsp("EnemyESP", "Enemy ESP", enemyTargets, newHighlight(ESP_FILL_COLOR, ESP_OUTLINE_COLOR), drawHighlight, destroyHighlight)
-addEsp("BoxESP", "3D Box", enemyTargets, newLines, drawBox, destroyLines)
-addEsp("SkeletonESP", "Skeleton", enemyTargets, newLines, drawSkeleton, destroyLines)
+addEsp("Enemy ESP", enemyTargets, newHighlight(ESP_FILL_COLOR, ESP_OUTLINE_COLOR), drawHighlight, destroyHighlight)
+addEsp("3D Box", enemyTargets, newLines, drawBox, destroyLines)
+addEsp("Skeleton", enemyTargets, newLines, drawSkeleton, destroyLines)
 Esp:Section({ Title = "Team ESP", Icon = "users" })
-addEsp("TeammateESP", "Teammate ESP", teamTargets, newHighlight(TEAM_COLOR, TEAM_COLOR), drawHighlight, destroyHighlight)
+addEsp("Teammate ESP", teamTargets, newHighlight(TEAM_COLOR, TEAM_COLOR), drawHighlight, destroyHighlight)
 
 local obscuraSetInvisibleWorker, obscuraInvisRestore
 
@@ -1768,19 +1701,14 @@ local function SetNoclip(state)
 end
 
 Movement:Section({ Title = "Speed", Icon = "zap" })
-obscuraDefineFeature("Speed", function()
-	return speedConn ~= nil
-end, function(value)
-	SetSpeed(value)
-	notify("Speed", value)
-end)
-obscuraBindElement("Speed", Movement:Toggle({
+Movement:Toggle({
 	Title = "Speed",
 	Value = false,
-	Callback = function(value)
-		obscuraSetFeature("Speed", value)
+	Callback = function(state)
+		SetSpeed(state)
+		notify("Speed", state)
 	end,
-}))
+})
 Movement:Slider({
 	Title = "Speed adjust",
 	Min = 0, Max = MAX_VALUE, Step = 1,
@@ -1790,32 +1718,16 @@ Movement:Slider({
 	end,
 })
 Movement:Section({ Title = "Movement", Icon = "move" })
-obscuraDefineFeature("InfiniteJump", function()
-	return jumpMovementConnection ~= nil
-end, function(value)
-	setInfiniteJump(value)
-	notify("Jump", value)
-end)
-obscuraBindElement("InfiniteJump", Movement:Toggle({
+Movement:Toggle({
 	Title = "Infinite Jump",
 	Value = false,
-	Callback = function(value)
-		obscuraSetFeature("InfiniteJump", value)
+	Callback = function(state)
+		setInfiniteJump(state)
+		notify("Jump", state)
 	end,
-}))
+})
 Movement:Section({ Title = "Collision", Icon = "shield" })
-obscuraDefineFeature("Noclip", function()
-	return noclipStepConn ~= nil
-end, function(value)
-	SetNoclip(value)
-end)
-obscuraBindElement("Noclip", Movement:Toggle({
-	Title = "Noclip",
-	Value = false,
-	Callback = function(value)
-		obscuraSetFeature("Noclip", value)
-	end,
-}))
+Movement:Toggle({ Title = "Noclip", Value = false, Callback = SetNoclip })
 
 local INVIS_HEIGHT = 380
 local HttpService = game:GetService("HttpService")
@@ -2018,22 +1930,10 @@ do
 			end
 		end
 	end
-
-	obscuraDefineFeature("Invisible", function()
-		return invisState.Enabled
-	end, function(value)
-		obscuraSetInvisibleWorker(value)
-	end)
 end
 
 Invisible:Section({ Title = "Invisible", Icon = "ghost" })
-obscuraBindElement("Invisible", Invisible:Toggle({
-	Title = "Invisible",
-	Value = false,
-	Callback = function(value)
-		obscuraSetFeature("Invisible", value)
-	end,
-}))
+Invisible:Toggle({ Title = "Invisible", Value = false, Callback = obscuraSetInvisibleWorker })
 
 local stopGraphics
 do
@@ -2134,381 +2034,25 @@ do
 	end
 
 	Graphics:Section({ Title = "Anime", Icon = "palette" })
-	obscuraDefineFeature("AnimeGraphics", function()
-		return enabled
-	end, function(value)
-		if value then
-			startGraphics()
-		else
-			stopGraphics()
-		end
-	end)
-	obscuraDefineFeature("SoftGlow", function()
-		return glow
-	end, function(value)
-		glow = value
-		if enabled then
-			bloom.Enabled = glow
-		end
-	end)
-	obscuraBindElement("AnimeGraphics", Graphics:Toggle({
+	Graphics:Toggle({
 		Title = "Anime Graphics",
 		Value = false,
 		Callback = function(value)
-			obscuraSetFeature("AnimeGraphics", value)
+			if value == true then
+				startGraphics()
+			else
+				stopGraphics()
+			end
 		end,
-	}))
-	obscuraBindElement("SoftGlow", Graphics:Toggle({
+	})
+	Graphics:Toggle({
 		Title = "Soft Glow",
 		Value = false,
 		Callback = function(value)
-			obscuraSetFeature("SoftGlow", value)
-		end,
-	}))
-end
-
-local function obscuraPiece(parent, x, y, w, h, color, rotation, radius, zindex)
-	local frame = Instance.new("Frame")
-	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.Position = UDim2.new(0.5, x, 0.5, y)
-	frame.Size = UDim2.fromOffset(w, h)
-	frame.Rotation = rotation or 0
-	frame.BackgroundColor3 = color
-	frame.BorderSizePixel = 0
-	frame.ZIndex = zindex or 4
-	frame.Parent = parent
-	if radius then
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = radius
-		corner.Parent = frame
-	end
-	return frame
-end
-
-local function obscuraStroke(parent, color, thickness)
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = color
-	stroke.Thickness = thickness
-	stroke.Parent = parent
-	return stroke
-end
-
-local function obscuraRing(parent, x, y, d, thickness, color)
-	local frame = obscuraPiece(parent, x, y, d, d, color, 0, UDim.new(1, 0))
-	frame.BackgroundTransparency = 1
-	obscuraStroke(frame, color, thickness)
-	return frame
-end
-
-local function obscuraSquare(parent, x, y, w, h, thickness, color)
-	local frame = obscuraPiece(parent, x, y, w, h, color, 0, UDim.new(0, 3))
-	frame.BackgroundTransparency = 1
-	obscuraStroke(frame, color, thickness)
-	return frame
-end
-
-local function obscuraMakeDraggable(button, onTap)
-	local dragging, moved, track = false, false, nil
-	local startPosition, startInput
-	button.InputBegan:Connect(function(input)
-		local kind = input.UserInputType
-		if (kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch) or dragging then
-			return
-		end
-		dragging, moved, track = true, false, input
-		startPosition = button.AbsolutePosition
-		startInput = input.Position
-	end)
-	UserInputService.InputChanged:Connect(function(input)
-		if not dragging then
-			return
-		end
-		local kind = input.UserInputType
-		if kind ~= Enum.UserInputType.MouseMovement and kind ~= Enum.UserInputType.Touch then
-			return
-		end
-		local delta = input.Position - startInput
-		if not moved and delta.Magnitude <= 8 then
-			return
-		end
-		moved = true
-		local camera = workspace.CurrentCamera
-		local view = camera and camera.ViewportSize or Vector2.new(1920, 1080)
-		local size = button.AbsoluteSize
-		local x = math.clamp(startPosition.X + delta.X, 0, math.max(0, view.X - size.X))
-		local y = math.clamp(startPosition.Y + delta.Y, 0, math.max(0, view.Y - size.Y))
-		button.Position = UDim2.fromOffset(x, y)
-	end)
-	UserInputService.InputEnded:Connect(function(input)
-		if not dragging or input.UserInputType ~= track.UserInputType then
-			return
-		end
-		dragging, track = false, nil
-		if not moved then
-			onTap()
-		end
-	end)
-end
-
-local obscuraControlGui = Instance.new("ScreenGui")
-obscuraControlGui.Name = "ObscuraControls"
-obscuraControlGui.IgnoreGuiInset = true
-obscuraControlGui.ResetOnSpawn = false
-obscuraControlGui.DisplayOrder = 997
-obscuraControlGui.Parent = gethui and gethui() or game:GetService("CoreGui")
-
-local function obscuraCreateControl(key, index, accent, draw)
-	local slot = index - 1
-	local column, row = math.floor(slot / 4), slot % 4
-	local button = Instance.new("TextButton")
-	button.Name = key
-	button.Size = UDim2.fromOffset(72, 72)
-	button.Position = UDim2.new(1, -(88 + column * 84), 0, 200 + row * 82)
-	button.BackgroundColor3 = Color3.fromRGB(16, 15, 22)
-	button.BackgroundTransparency = 0.05
-	button.BorderSizePixel = 0
-	button.AutoButtonColor = false
-	button.Text = ""
-	button.Visible = false
-	button.Parent = obscuraControlGui
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 18)
-	corner.Parent = button
-	local stroke = obscuraStroke(button, accent, 2)
-	stroke.Transparency = 0.35
-
-	local glow = Instance.new("Frame")
-	glow.AnchorPoint = Vector2.new(0.5, 0.5)
-	glow.Position = UDim2.fromScale(0.5, 0.5)
-	glow.Size = UDim2.new(1, 12, 1, 12)
-	glow.BackgroundColor3 = accent
-	glow.BackgroundTransparency = 1
-	glow.BorderSizePixel = 0
-	glow.ZIndex = 1
-	glow.Parent = button
-	local glowCorner = Instance.new("UICorner")
-	glowCorner.CornerRadius = UDim.new(0, 24)
-	glowCorner.Parent = glow
-
-	local icon = Instance.new("Frame")
-	icon.AnchorPoint = Vector2.new(0.5, 0.5)
-	icon.Position = UDim2.fromScale(0.5, 0.5)
-	icon.Size = UDim2.fromOffset(50, 50)
-	icon.BackgroundTransparency = 1
-	icon.ZIndex = 3
-	icon.Parent = button
-	draw(icon, accent)
-
-	local function paint(on)
-		TweenService:Create(button, TweenInfo.new(0.15), {
-			BackgroundColor3 = on and accent:Lerp(Color3.new(0, 0, 0), 0.72) or Color3.fromRGB(16, 15, 22),
-		}):Play()
-		TweenService:Create(stroke, TweenInfo.new(0.15), {
-			Thickness = on and 3 or 2,
-			Transparency = on and 0 or 0.35,
-		}):Play()
-		TweenService:Create(glow, TweenInfo.new(0.15), {
-			BackgroundTransparency = on and 0.7 or 1,
-		}):Play()
-	end
-
-	local entry = obscuraFeatures[key]
-	if entry then
-		entry.paints[#entry.paints + 1] = paint
-		paint(entry.get() == true)
-	end
-
-	obscuraMakeDraggable(button, function()
-		obscuraSetFeature(key, not obscuraFeatures[key].get())
-	end)
-
-	return button
-end
-
-local obscuraControlDefinitions = {
-	{
-		Key = "AutoShoot", Title = "Auto Shoot", Group = "Aim", Color = Color3.fromRGB(255, 80, 80),
-		Draw = function(icon, c)
-			obscuraRing(icon, 0, 0, 32, 3, c)
-			obscuraPiece(icon, 0, 0, 8, 8, c, 0, UDim.new(1, 0))
-			obscuraPiece(icon, 0, -21, 3, 8, c)
-			obscuraPiece(icon, 0, 21, 3, 8, c)
-			obscuraPiece(icon, -21, 0, 8, 3, c)
-			obscuraPiece(icon, 21, 0, 8, 3, c)
-		end,
-	},
-	{
-		Key = "AutoShootFull", Title = "Auto Shoot Full", Group = "Aim", Color = Color3.fromRGB(255, 150, 60),
-		Draw = function(icon, c)
-			obscuraRing(icon, 0, 0, 38, 2.5, c)
-			obscuraRing(icon, 0, 0, 22, 2.5, c)
-			obscuraPiece(icon, 0, 0, 7, 7, c, 0, UDim.new(1, 0))
-		end,
-	},
-	{
-		Key = "AutoEquip", Title = "Auto Equip", Group = "Aim", Color = Color3.fromRGB(120, 255, 90),
-		Draw = function(icon, c)
-			obscuraPiece(icon, 2, -6, 28, 8, c, 0, UDim.new(0, 2))
-			obscuraPiece(icon, -6, 9, 8, 16, c, 18, UDim.new(0, 2))
-		end,
-	},
-	{
-		Key = "SilentAim", Title = "Silent Aim", Group = "Aim", Color = Color3.fromRGB(90, 160, 255),
-		Draw = function(icon, c)
-			local points = { { -18, 16 }, { -13, 10 }, { -8, 5 }, { -3, 0 }, { 2, -4 } }
-			for _, point in ipairs(points) do
-				obscuraPiece(icon, point[1], point[2], 4, 4, c, 0, UDim.new(1, 0))
+			glow = value == true
+			if enabled then
+				bloom.Enabled = glow
 			end
-			obscuraRing(icon, 10, -10, 16, 2.5, c)
-			obscuraPiece(icon, 10, -10, 4, 4, c, 0, UDim.new(1, 0))
-		end,
-	},
-	{
-		Key = "SilentPOV", Title = "Silent Aim POV", Group = "Aim", Color = Color3.fromRGB(155, 109, 255),
-		Draw = function(icon, c)
-			local eye = obscuraPiece(icon, 0, 0, 40, 22, c, 0, UDim.new(1, 0))
-			eye.BackgroundTransparency = 1
-			obscuraStroke(eye, c, 2.5)
-			obscuraPiece(icon, 0, 0, 10, 10, c, 0, UDim.new(1, 0))
-		end,
-	},
-	{
-		Key = "ShowPOV", Title = "Show POV", Group = "Aim", Color = Color3.fromRGB(200, 220, 255),
-		Draw = function(icon, c)
-			for i = 0, 7 do
-				local angle = math.rad(i * 45)
-				obscuraPiece(icon, math.cos(angle) * 18, math.sin(angle) * 18, 4, 4, c, 0, UDim.new(1, 0))
-			end
-			obscuraPiece(icon, 0, 0, 6, 6, c, 0, UDim.new(1, 0))
-		end,
-	},
-	{
-		Key = "HitboxExpander", Title = "Hitbox Expander", Group = "Hitbox", Color = Color3.fromRGB(70, 220, 235),
-		Draw = function(icon, c)
-			obscuraSquare(icon, 0, 0, 36, 36, 2.5, c)
-			obscuraPiece(icon, 0, 0, 12, 12, c, 0, UDim.new(0, 3))
-		end,
-	},
-	{
-		Key = "HitboxInvisible", Title = "Hitbox Invisible", Group = "Hitbox", Color = Color3.fromRGB(150, 170, 210),
-		Draw = function(icon, c)
-			for _, sx in ipairs({ -1, 1 }) do
-				for _, sy in ipairs({ -1, 1 }) do
-					local cx, cy = sx * 16, sy * 16
-					obscuraPiece(icon, cx - sx * 4.5, cy, 9, 3, c)
-					obscuraPiece(icon, cx, cy - sy * 4.5, 3, 9, c)
-				end
-			end
-		end,
-	},
-	{
-		Key = "Speed", Title = "Speed", Group = "Movement", Color = Color3.fromRGB(255, 214, 70),
-		Draw = function(icon, c)
-			obscuraPiece(icon, -4, -6, 7, 20, c, -20, UDim.new(0, 2))
-			obscuraPiece(icon, 4, 6, 7, 20, c, -20, UDim.new(0, 2))
-		end,
-	},
-	{
-		Key = "InfiniteJump", Title = "Infinite Jump", Group = "Movement", Color = Color3.fromRGB(255, 110, 200),
-		Draw = function(icon, c)
-			obscuraPiece(icon, 0, 6, 6, 22, c, 0, UDim.new(0, 3))
-			obscuraPiece(icon, -5, -9, 6, 18, c, 32, UDim.new(0, 3))
-			obscuraPiece(icon, 5, -9, 6, 18, c, -32, UDim.new(0, 3))
-		end,
-	},
-	{
-		Key = "Noclip", Title = "Noclip", Group = "Movement", Color = Color3.fromRGB(80, 255, 200),
-		Draw = function(icon, c)
-			obscuraPiece(icon, 12, 0, 12, 34, Color3.fromRGB(110, 110, 125), 0, UDim.new(0, 2), 3)
-			obscuraPiece(icon, 12, -8, 10, 1, Color3.fromRGB(70, 70, 82), 0, nil, 4)
-			obscuraPiece(icon, 12, 8, 10, 1, Color3.fromRGB(70, 70, 82), 0, nil, 4)
-			obscuraPiece(icon, -7, 0, 22, 3, c)
-			obscuraPiece(icon, 0, -2.5, 9, 3, c, 32)
-			obscuraPiece(icon, 0, 2.5, 9, 3, c, -32)
-		end,
-	},
-	{
-		Key = "Invisible", Title = "Invisible", Group = "Invisible", Color = Color3.fromRGB(201, 178, 255),
-		Draw = function(icon, c)
-			obscuraPiece(icon, 0, -5, 26, 26, c, 0, UDim.new(1, 0))
-			obscuraPiece(icon, 0, 5, 26, 18, c)
-			obscuraPiece(icon, -8.5, 13, 9, 9, c, 0, UDim.new(1, 0))
-			obscuraPiece(icon, 0, 13, 9, 9, c, 0, UDim.new(1, 0))
-			obscuraPiece(icon, 8.5, 13, 9, 9, c, 0, UDim.new(1, 0))
-			obscuraPiece(icon, -5, -5, 5, 7, Color3.fromRGB(20, 16, 30), 0, UDim.new(1, 0), 6)
-			obscuraPiece(icon, 5, -5, 5, 7, Color3.fromRGB(20, 16, 30), 0, UDim.new(1, 0), 6)
-		end,
-	},
-	{
-		Key = "EnemyESP", Title = "Enemy ESP", Group = "Visual", Color = Color3.fromRGB(255, 110, 110),
-		Draw = function(icon, c)
-			obscuraPiece(icon, 0, -9, 12, 12, c, 0, UDim.new(1, 0))
-			obscuraPiece(icon, 0, 8, 20, 22, c, 0, UDim.new(0, 8))
-		end,
-	},
-	{
-		Key = "BoxESP", Title = "3D Box", Group = "Visual", Color = Color3.fromRGB(235, 235, 240),
-		Draw = function(icon, c)
-			obscuraSquare(icon, -6, -6, 24, 24, 2, c)
-			obscuraSquare(icon, 6, 6, 24, 24, 2, c)
-			obscuraPiece(icon, -12, -12, 17, 2, c, 45)
-			obscuraPiece(icon, 12, -12, 17, 2, c, 45)
-			obscuraPiece(icon, -12, 12, 17, 2, c, 45)
-			obscuraPiece(icon, 12, 12, 17, 2, c, 45)
-		end,
-	},
-	{
-		Key = "SkeletonESP", Title = "Skeleton", Group = "Visual", Color = Color3.fromRGB(255, 240, 200),
-		Draw = function(icon, c)
-			obscuraPiece(icon, 0, -13, 8, 8, c, 0, UDim.new(1, 0))
-			obscuraPiece(icon, 0, 0, 3, 18, c)
-			obscuraPiece(icon, -5, 0.5, 3, 14, c, 48)
-			obscuraPiece(icon, 5, 0.5, 3, 14, c, -48)
-			obscuraPiece(icon, -3.5, 16, 3, 16, c, 27)
-			obscuraPiece(icon, 3.5, 16, 3, 16, c, -27)
-		end,
-	},
-	{
-		Key = "TeammateESP", Title = "Teammate ESP", Group = "Visual", Color = Color3.fromRGB(0, 255, 90),
-		Draw = function(icon, c)
-			for _, x in ipairs({ -8, 8 }) do
-				obscuraPiece(icon, x, -8, 8, 8, c, 0, UDim.new(1, 0))
-				obscuraPiece(icon, x, 7, 13, 18, c, 0, UDim.new(0, 5))
-			end
-		end,
-	},
-	{
-		Key = "AnimeGraphics", Title = "Anime Graphics", Group = "Graphics", Color = Color3.fromRGB(255, 130, 170),
-		Draw = function(icon, c)
-			obscuraPiece(icon, 0, 0, 5, 32, c, 0, UDim.new(1, 0))
-			obscuraPiece(icon, 0, 0, 32, 5, c, 0, UDim.new(1, 0))
-			obscuraPiece(icon, 14, -14, 3, 12, c, 0, UDim.new(1, 0))
-			obscuraPiece(icon, 14, -14, 12, 3, c, 0, UDim.new(1, 0))
-		end,
-	},
-	{
-		Key = "SoftGlow", Title = "Soft Glow", Group = "Graphics", Color = Color3.fromRGB(255, 240, 140),
-		Draw = function(icon, c)
-			obscuraRing(icon, 0, 0, 36, 1.5, c)
-			local halo = obscuraPiece(icon, 0, 0, 18, 18, c, 0, UDim.new(1, 0))
-			halo.BackgroundTransparency = 0.5
-		end,
-	},
-}
-
-local obscuraControlGroup
-for index, definition in ipairs(obscuraControlDefinitions) do
-	if definition.Group ~= obscuraControlGroup then
-		obscuraControlGroup = definition.Group
-		ControlButtons:Section({ Title = obscuraControlGroup })
-	end
-	local button = obscuraCreateControl(definition.Key, index, definition.Color, definition.Draw)
-	ControlButtons:Toggle({
-		Title = definition.Title,
-		Value = false,
-		Callback = function(value)
-			button.Visible = value == true
 		end,
 	})
 end
@@ -2528,7 +2072,6 @@ task.spawn(function()
 		stop()
 	end
 	espGui:Destroy()
-	obscuraControlGui:Destroy()
 	stopGraphics()
 end)
 
