@@ -170,6 +170,8 @@ end)
 local MainTab = Window:Tab({ Title = "Main Combat", Icon = "swords" })
 local ExtraTab = Window:Tab({ Title = "Extra Scripts", Icon = "square-code" })
 local CreatorsTab = Window:Tab({ Title = "Creators", Icon = "crown" })
+local SoundsTab = Window:Tab({ Title = "Sonidos", Icon = "volume-2" })
+local AutoFarmTab = Window:Tab({ Title = "Auto Farmer", Icon = "coins" })
 
 local Profile = MainTab:SubTab("Home")
 local Aim = MainTab:SubTab("Aim")
@@ -179,6 +181,8 @@ local Invisible = MainTab:SubTab("Invisible")
 local Movement = MainTab:SubTab("Cheats")
 local Developers = CreatorsTab:SubTab("View Creators")
 local Graphics = ExtraTab:SubTab("Graphics")
+local KillSoundPage = SoundsTab:SubTab("Kill Sound")
+local EventFarmPage = AutoFarmTab:SubTab("Event Farm")
 
 Profile:Section({ Title = "Information", Icon = "user" })
 local GAME_IMAGE = "rbxthumb://type=GameIcon&id=" .. game.GameId .. "&w=420&h=420"
@@ -2057,11 +2061,232 @@ do
 	})
 end
 
+local obscuraKillSounds = {
+	{ Name = "ES HACKER", Id = "126835547301650" },
+	{ Name = "DOMIDIOS VOLVÍ", Id = "75227901457581" },
+	{ Name = "BOYKA APLICACIÓN", Id = "74574513441326" },
+	{ Name = "AGÁRRATE DOMIDIOS", Id = "132837271823305" },
+	{ Name = "SUAVE SUAVE", Id = "107166596193919" },
+	{ Name = "ESTRELLA", Id = "109296938403067" },
+	{ Name = "HOMERO", Id = "107160032032558" },
+	{ Name = "ENRIQUE", Id = "90587302577727" },
+	{ Name = "INSTANT KILL", Id = "123241937853661" },
+	{ Name = "FORMITE KILL", Id = "88904497870262" },
+}
+
+local obscuraKillState = { Enabled = false, Volume = 1, Index = 1 }
+local obscuraKillStatNames = { kos = true, kills = true, kill = true, ko = true, killed = true, eliminations = true }
+local obscuraHookedStats = setmetatable({}, { __mode = "k" })
+local obscuraLastKillAt = 0
+
+local obscuraKillPlayer = Instance.new("Sound")
+obscuraKillPlayer.Name = "ObscuraKillSound"
+obscuraKillPlayer.Looped = false
+obscuraKillPlayer.Volume = obscuraKillState.Volume
+obscuraKillPlayer.Parent = game:GetService("SoundService")
+
+local function obscuraPlayKillSound()
+	local entry = obscuraKillSounds[obscuraKillState.Index]
+	if not entry then return end
+	obscuraKillPlayer:Stop()
+	obscuraKillPlayer.SoundId = "rbxassetid://" .. entry.Id
+	obscuraKillPlayer.Volume = obscuraKillState.Volume
+	obscuraKillPlayer:Play()
+end
+
+local function obscuraTryKillSound()
+	if not obscuraKillState.Enabled then return end
+	local now = os.clock()
+	if now - obscuraLastKillAt < 0.08 then return end
+	obscuraLastKillAt = now
+	obscuraPlayKillSound()
+end
+
+local function obscuraHookKillStat(stat)
+	if not (stat:IsA("IntValue") or stat:IsA("NumberValue")) then return end
+	if not obscuraKillStatNames[string.lower(stat.Name)] or obscuraHookedStats[stat] then return end
+	obscuraHookedStats[stat] = true
+	local last = stat.Value
+	stat:GetPropertyChangedSignal("Value"):Connect(function()
+		if stat.Value > last then
+			obscuraTryKillSound()
+		end
+		last = stat.Value
+	end)
+end
+
+local function obscuraHookLeaderstats(container)
+	if not container then return end
+	for _, stat in ipairs(container:GetChildren()) do
+		obscuraHookKillStat(stat)
+	end
+	container.ChildAdded:Connect(obscuraHookKillStat)
+end
+
+local function obscuraWatchVictim(other, character)
+	task.spawn(function()
+		local humanoid = character:WaitForChild("Humanoid", 5)
+		if not humanoid then return end
+		humanoid.Died:Connect(function()
+			if not obscuraKillState.Enabled then return end
+			local creator = humanoid:FindFirstChild("creator")
+			if creator and creator.Value == player then
+				obscuraTryKillSound()
+			end
+		end)
+	end)
+end
+
+local function obscuraWatchPlayer(other)
+	if other == player then return end
+	if other.Character then
+		obscuraWatchVictim(other, other.Character)
+	end
+	other.CharacterAdded:Connect(function(character)
+		obscuraWatchVictim(other, character)
+	end)
+end
+
+for _, attributeName in ipairs({ "KOs", "Kills", "kos", "kills", "KO", "killed", "Eliminations" }) do
+	local lastValue = tonumber(player:GetAttribute(attributeName))
+	player:GetAttributeChangedSignal(attributeName):Connect(function()
+		local newValue = tonumber(player:GetAttribute(attributeName))
+		if newValue ~= nil and lastValue ~= nil and newValue > lastValue then
+			obscuraTryKillSound()
+		end
+		lastValue = newValue
+	end)
+end
+
+obscuraHookLeaderstats(player:FindFirstChild("leaderstats"))
+player.ChildAdded:Connect(function(child)
+	if child.Name == "leaderstats" then
+		obscuraHookLeaderstats(child)
+	end
+end)
+
+for _, other in ipairs(Players:GetPlayers()) do
+	obscuraWatchPlayer(other)
+end
+Players.PlayerAdded:Connect(obscuraWatchPlayer)
+
+KillSoundPage:Section({ Title = "Kill Sound", Icon = "volume-2", Opened = true })
+KillSoundPage:Toggle({
+	Title = "Kill Sound",
+	Value = false,
+	Callback = function(value)
+		obscuraKillState.Enabled = value == true
+		if not obscuraKillState.Enabled then
+			obscuraKillPlayer:Stop()
+		end
+	end,
+})
+local obscuraSoundNote = KillSoundPage:Note({ Title = "Selected Sound", Text = obscuraKillSounds[1].Name })
+KillSoundPage:Button({
+	Title = "Change Sound",
+	Text = "Next",
+	Callback = function()
+		obscuraKillState.Index = obscuraKillState.Index % #obscuraKillSounds + 1
+		obscuraSoundNote:SetText(obscuraKillSounds[obscuraKillState.Index].Name)
+	end,
+})
+KillSoundPage:Button({
+	Title = "Test Sound",
+	Text = "Play",
+	Callback = function()
+		obscuraPlayKillSound()
+	end,
+})
+KillSoundPage:Slider({
+	Title = "Kill Sound Volume",
+	Min = 0.5, Max = 3, Step = 0.5,
+	Value = obscuraKillState.Volume,
+	Flag = "Sounds/KillVolume",
+	Callback = function(value)
+		obscuraKillState.Volume = tonumber(value) or obscuraKillState.Volume
+		obscuraKillPlayer.Volume = obscuraKillState.Volume
+	end,
+})
+
+local obscuraEventFarm = {
+	Enabled = false,
+	Running = false,
+	Remote = nil,
+	LastFire = 0,
+	FireInterval = 0.35,
+	TouchDelay = 0.025,
+}
+
+local function obscuraFindEventRemote()
+	local packages = ReplicatedStorage:FindFirstChild("Packages")
+	local networking = packages and packages:FindFirstChild("Networking")
+	return networking and networking:FindFirstChild("RE/Events/CollectEventSpawnable") or nil
+end
+
+local function obscuraTouchSpawnables(root)
+	local spawnables = workspace:FindFirstChild("SpawnablesClient")
+	if not spawnables or type(firetouchinterest) ~= "function" then return end
+	for _, object in ipairs(spawnables:GetChildren()) do
+		if not obscuraEventFarm.Enabled then break end
+		local touchPart = object:FindFirstChild("Touch")
+		if touchPart and touchPart:IsA("BasePart") then
+			pcall(firetouchinterest, root, touchPart, 0)
+			pcall(firetouchinterest, root, touchPart, 1)
+			task.wait(obscuraEventFarm.TouchDelay)
+		end
+	end
+end
+
+local function obscuraStartEventFarm()
+	if obscuraEventFarm.Running then return end
+	obscuraEventFarm.Running = true
+	task.spawn(function()
+		while obscuraEventFarm.Enabled do
+			task.wait(0.2)
+			local ok = pcall(function()
+				if not obscuraEventFarm.Remote or not obscuraEventFarm.Remote.Parent then
+					obscuraEventFarm.Remote = obscuraFindEventRemote()
+				end
+				if obscuraEventFarm.Remote and os.clock() - obscuraEventFarm.LastFire >= obscuraEventFarm.FireInterval then
+					obscuraEventFarm.Remote:FireServer()
+					obscuraEventFarm.LastFire = os.clock()
+				end
+				local character = player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				if root then
+					obscuraTouchSpawnables(root)
+				end
+			end)
+			if not ok then
+				obscuraEventFarm.Remote = nil
+			end
+		end
+		obscuraEventFarm.Running = false
+	end)
+end
+
+local function obscuraSetEventFarm(enabled)
+	obscuraEventFarm.Enabled = enabled == true
+	if obscuraEventFarm.Enabled then
+		obscuraStartEventFarm()
+	end
+end
+
+EventFarmPage:Section({ Title = "Event", Icon = "gift", Opened = true })
+EventFarmPage:Toggle({
+	Title = "Auto Farm Christmas",
+	Value = false,
+	Callback = obscuraSetEventFarm,
+})
+
 task.spawn(function()
 	while not Window.Destroyed do
 		updateHitboxes()
 		task.wait(0.2)
 	end
+	obscuraSetEventFarm(false)
+	obscuraKillState.Enabled = false
+	obscuraKillPlayer:Stop()
 	obscuraSetInvisibleWorker(false)
 	clearHitboxes()
 	Session.StopAim()
