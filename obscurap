@@ -1,6 +1,7 @@
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
@@ -36,13 +37,6 @@ end
 function Session.Spawn(callback, ...)
 	return task.spawn(callback, ...)
 end
-
-local obscuraQuickActions = {}
-local obscuraQuickStates = {}
-local obscuraQuickMainElements = {}
-local obscuraQuickMenuElements = {}
-local obscuraQuickButtonObjects = {}
-local obscuraQuickSetFeature
 
 local HttpService = game:GetService("HttpService")
 local CONFIG_FOLDER = "ObscuraAE_Config"
@@ -146,6 +140,10 @@ local function persistTab(tab)
 end
 
 local hitboxEnabled, hitboxInvisible, hitboxSize = false, false, 32.5
+local refreshFloatingStates
+local floatingCleanup
+local obscuraaimRefreshExternal
+local autoShootToggleExternal, silentAimToggleExternal
 
 local obscuraaimState = {
 	AutoShoot = false,
@@ -288,8 +286,8 @@ local Movement = MainTab:SubTab("Cheats")
 local Developers = CreatorsTab:SubTab("View Creators")
 local Graphics = ExtraTab:SubTab("Graphics")
 local Sounds = ExtraTab:SubTab("Sounds")
-local FloatingControls = ExtraTab:SubTab("Floating Controls")
-for _, tab in ipairs({ Profile }) do
+local Floating = ExtraTab:SubTab("Floating")
+for _, tab in ipairs({ Profile, Aim, Esp, Hitbox, Invisible, Movement, Graphics, Sounds }) do
     persistTab(tab)
 end
 
@@ -455,18 +453,21 @@ RunService.Stepped:Connect(function()
 end)
 
 Hitbox:Section({ Title = "Hitbox", Icon = "target" })
-obscuraQuickMainElements["Hitbox Expander"] = Hitbox:Toggle({
+local function setHitboxEnabled(value)
+	hitboxEnabled = value == true
+	if not hitboxEnabled then clearHitboxes() end
+	if refreshFloatingStates then refreshFloatingStates() end
+end
+local hitboxToggle = Hitbox:Toggle({
 	Title = "Hitbox Expander",
 	Value = false,
-	Callback = function(value)
-		obscuraQuickSetFeature("Hitbox Expander", value, "main")
-	end,
+	Callback = setHitboxEnabled,
 })
-obscuraQuickMainElements["Hitbox Invisible"] = Hitbox:Toggle({
+local hitboxInvisibleToggle = Hitbox:Toggle({
 	Title = "Hitbox Invisible",
 	Value = false,
 	Callback = function(value)
-		obscuraQuickSetFeature("Hitbox Invisible", value, "main")
+		hitboxInvisible = value == true
 	end,
 })
 Hitbox:Slider({
@@ -1340,6 +1341,7 @@ do
 			startEquipWorker()
 		end
 	end
+	obscuraaimRefreshExternal = obscuraaimRefresh
 
 	local function obscuraaimShutdown()
 		obscuraaimState.AutoShoot = false
@@ -1391,49 +1393,59 @@ do
 	end
 
 	Aim:Section({ Title = "Auto Shoot", Icon = "crosshair" })
-	obscuraQuickMainElements["Auto Shoot"] = Aim:Toggle({
+	autoShootToggleExternal = Aim:Toggle({
 		Title = "Auto Shoot",
 		Value = false,
 		Callback = function(value)
-			obscuraQuickSetFeature("Auto Shoot", value, "main")
+			obscuraaimState.AutoShoot = value == true
+			obscuraaimRefresh()
+			if refreshFloatingStates then refreshFloatingStates() end
 		end,
 	})
-	obscuraQuickMainElements["Auto Shoot Full"] = Aim:Toggle({
+	Aim:Toggle({
 		Title = "Auto Shoot Full",
 		Value = false,
 		Callback = function(value)
-			obscuraQuickSetFeature("Auto Shoot Full", value, "main")
+			obscuraaimState.AutoShootFull = value == true
+			obscuraaimRefresh()
 		end,
 	})
-	obscuraQuickMainElements["Auto Equip"] = Aim:Toggle({
+	Aim:Toggle({
 		Title = "Auto Equip",
 		Value = false,
 		Callback = function(value)
-			obscuraQuickSetFeature("Auto Equip", value, "main")
+			obscuraaimState.AutoEquip = value == true
+			obscuraaimRefresh()
 		end,
 	})
 	zonePicker("Auto Zone", AUTO_ZONES, "AutoZone")
 
 	Aim:Section({ Title = "Silent Aim", Icon = "target" })
-	obscuraQuickMainElements["Silent Aim"] = Aim:Toggle({
+	silentAimToggleExternal = Aim:Toggle({
 		Title = "Silent Aim",
 		Value = false,
 		Callback = function(value)
-			obscuraQuickSetFeature("Silent Aim", value, "main")
+			obscuraaimState.SilentAim = value == true
+			obscuraaimRefresh()
+			if refreshFloatingStates then refreshFloatingStates() end
 		end,
 	})
-	obscuraQuickMainElements["Silent Aim POV"] = Aim:Toggle({
+	Aim:Toggle({
 		Title = "Silent Aim POV",
 		Value = false,
 		Callback = function(value)
-			obscuraQuickSetFeature("Silent Aim POV", value, "main")
+			obscuraaimState.SilentPOV = value == true
+			obscuraaimRefresh()
 		end,
 	})
-	obscuraQuickMainElements["Show POV"] = Aim:Toggle({
+	Aim:Toggle({
 		Title = "Show POV",
 		Value = false,
 		Callback = function(value)
-			obscuraQuickSetFeature("Show POV", value, "main")
+			obscuraaimState.ShowPOV = value == true
+			if obscuraaimState.ShowPOV then
+				ensurePOVRing()
+			end
 		end,
 	})
 	Aim:Slider({
@@ -1446,34 +1458,6 @@ do
 		end,
 	})
 	zonePicker("Silent Zone", SILENT_ZONES, "SilentZone")
-	obscuraQuickActions["Auto Shoot"] = function(value)
-		obscuraaimState.AutoShoot = value
-		obscuraaimRefresh()
-	end
-	obscuraQuickActions["Auto Shoot Full"] = function(value)
-		obscuraaimState.AutoShootFull = value
-		obscuraaimRefresh()
-	end
-	obscuraQuickActions["Auto Equip"] = function(value)
-		obscuraaimState.AutoEquip = value
-		obscuraaimRefresh()
-	end
-	obscuraQuickActions["Silent Aim"] = function(value)
-		obscuraaimState.SilentAim = value
-		obscuraaimRefresh()
-	end
-	obscuraQuickActions["Silent Aim POV"] = function(value)
-		obscuraaimState.SilentPOV = value
-		obscuraaimRefresh()
-	end
-	obscuraQuickActions["Show POV"] = function(value)
-		obscuraaimState.ShowPOV = value
-		if value then
-			ensurePOVRing()
-		elseif povRing then
-			povRing.Visible = false
-		end
-	end
 end
 
 do
@@ -1590,13 +1574,10 @@ do
     end
 
     Sounds:Section({ Title = "Shot Sound", Icon = "volume-2" })
-    obscuraQuickActions["Shot Sound"] = setShotEnabled
-    obscuraQuickMainElements["Shot Sound"] = Sounds:Toggle({
+    Sounds:Toggle({
         Title = "Shot Sound",
         Value = false,
-        Callback = function(value)
-            obscuraQuickSetFeature("Shot Sound", value, "main")
-        end,
+        Callback = setShotEnabled,
     })
     local shotNote = Sounds:Note({ Title = "Selected Sound", Text = SHOT_SOUNDS[shotIndex].Name })
     local function setShotIndex(index)
@@ -2184,6 +2165,7 @@ end
 
 local function addEsp(title, getTargets, create, draw, destroy)
 	local objects, connection = {}, nil
+	local active = false
 	local function clear()
 		for other, object in pairs(objects) do
 			destroy(object)
@@ -2197,32 +2179,35 @@ local function addEsp(title, getTargets, create, draw, destroy)
 		end
 		clear()
 	end
-	local function setEnabled(value)
+	local function apply(value)
+		active = value == true
 		stop()
-		if value ~= true then return end
-		connection = RunService.RenderStepped:Connect(function()
-			local targets = getTargets()
-			for other, object in pairs(objects) do
-				if not targets[other] then
-					destroy(object)
-					objects[other] = nil
+		if active then
+			connection = RunService.RenderStepped:Connect(function()
+				local targets = getTargets()
+				for other, object in pairs(objects) do
+					if not targets[other] then
+						destroy(object)
+						objects[other] = nil
+					end
 				end
-			end
-			for other, character in pairs(targets) do
-				objects[other] = objects[other] or create()
-				draw(objects[other], character)
-			end
-		end)
+				for other, character in pairs(targets) do
+					objects[other] = objects[other] or create()
+					draw(objects[other], character)
+				end
+			end)
+		end
+		if refreshFloatingStates then refreshFloatingStates() end
 	end
 	espStops[#espStops + 1] = stop
-	obscuraQuickActions[title] = setEnabled
-	obscuraQuickMainElements[title] = Esp:Toggle({
+	local toggle = Esp:Toggle({
 		Title = title,
 		Value = false,
-		Callback = function(value)
-			obscuraQuickSetFeature(title, value, "main")
-		end,
+		Callback = apply,
 	})
+	return apply, toggle, function()
+		return active
+	end
 end
 
 local function newHighlight(fill, outline)
@@ -2327,7 +2312,7 @@ local function drawSkeleton(object, character)
 end
 
 Esp:Section({ Title = "Enemy ESP", Icon = "eye" })
-addEsp("Enemy ESP", enemyTargets, newHighlight(ESP_FILL_COLOR, ESP_OUTLINE_COLOR), drawHighlight, destroyHighlight)
+local setEnemyEsp, enemyEspToggle, getEnemyEsp = addEsp("Enemy ESP", enemyTargets, newHighlight(ESP_FILL_COLOR, ESP_OUTLINE_COLOR), drawHighlight, destroyHighlight)
 addEsp("3D Box", enemyTargets, newLines, drawBox, destroyLines)
 addEsp("Skeleton", enemyTargets, newLines, drawSkeleton, destroyLines)
 Esp:Section({ Title = "Team ESP", Icon = "users" })
@@ -2536,17 +2521,144 @@ local function SetNoclip(state)
 	end)
 end
 
-Movement:Section({ Title = "Speed", Icon = "zap" })
-obscuraQuickActions["Speed"] = function(state)
-	SetSpeed(state)
-	notify("Speed", state)
+local speedEnabled = false
+local infiniteJumpEnabled = false
+local noclipEnabled = false
+local flyEnabled = false
+local flyVelocity, flyGyro, flyHumanoid, flyRoot
+local flyAutoRotate
+local flyRiseUntil = 0
+local flyJumpConnection
+local flyToggle
+
+local function setSpeedFeature(state)
+	speedEnabled = state == true
+	SetSpeed(speedEnabled)
+	notify("Speed", speedEnabled)
+	if refreshFloatingStates then refreshFloatingStates() end
 end
-obscuraQuickMainElements["Speed"] = Movement:Toggle({
+
+local function setInfiniteJumpFeature(state)
+	infiniteJumpEnabled = state == true
+	setInfiniteJump(infiniteJumpEnabled)
+	notify("Jump", infiniteJumpEnabled)
+	if refreshFloatingStates then refreshFloatingStates() end
+end
+
+local function setNoclipFeature(state)
+	noclipEnabled = state == true
+	SetNoclip(noclipEnabled)
+	if refreshFloatingStates then refreshFloatingStates() end
+end
+
+local function stopFly()
+	flyEnabled = false
+	if flyConn then
+		flyConn:Disconnect()
+		flyConn = nil
+	end
+	if flyVelocity then
+		flyVelocity:Destroy()
+		flyVelocity = nil
+	end
+	if flyGyro then
+		flyGyro:Destroy()
+		flyGyro = nil
+	end
+	if flyHumanoid and flyHumanoid.Parent then
+		if flyAutoRotate ~= nil then
+			flyHumanoid.AutoRotate = flyAutoRotate
+		else
+			flyHumanoid.AutoRotate = true
+		end
+		if flyHumanoid.Health > 0 then
+			flyHumanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end
+	end
+	flyHumanoid, flyRoot, flyAutoRotate = nil, nil, nil
+	flyRiseUntil = 0
+	if refreshFloatingStates then refreshFloatingStates() end
+end
+
+local function setFly(state)
+	state = state == true
+	if not state then
+		stopFly()
+		return true
+	end
+	local humanoid, root = getChar()
+	if not humanoid or not root or humanoid.Health <= 0 then
+		return false
+	end
+	stopFly()
+	flyEnabled = true
+	flyHumanoid = humanoid
+	flyRoot = root
+	flyAutoRotate = humanoid.AutoRotate
+	humanoid.AutoRotate = false
+	flyVelocity = Instance.new("BodyVelocity")
+	flyVelocity.Name = "Obscura_FlyVelocity"
+	flyVelocity.MaxForce = Vector3.new(1000000, 1000000, 1000000)
+	flyVelocity.P = 24000
+	flyVelocity.Velocity = Vector3.zero
+	flyVelocity.Parent = root
+	flyGyro = Instance.new("BodyGyro")
+	flyGyro.Name = "Obscura_FlyOrientation"
+	flyGyro.MaxTorque = Vector3.new(1000000, 1000000, 1000000)
+	flyGyro.P = 16000
+	flyGyro.D = 600
+	flyGyro.CFrame = root.CFrame
+	flyGyro.Parent = root
+	if not flyJumpConnection then
+		flyJumpConnection = UserInputService.JumpRequest:Connect(function()
+			if flyEnabled then
+				flyRiseUntil = os.clock() + 0.22
+			end
+		end)
+	end
+	flyConn = RunService.Heartbeat:Connect(function()
+		if not flyEnabled or not flyRoot or not flyRoot.Parent or not flyHumanoid or flyHumanoid.Health <= 0 then
+			stopFly()
+			if flyToggle then
+				pcall(function() flyToggle:Set(false, true) end)
+			end
+			persistLastValue["Fly"] = false
+			persistMark()
+			return
+		end
+		local camera = workspace.CurrentCamera
+		local move = flyHumanoid.MoveDirection
+		local vertical = 0
+		if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+			vertical = 1
+		elseif UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.C) then
+			vertical = -1
+		elseif flyRiseUntil > os.clock() then
+			vertical = 1
+		elseif UserInputService.TouchEnabled and camera then
+			local pitch = camera.CFrame.LookVector.Y
+			if math.abs(pitch) > 0.2 then
+				vertical = math.clamp(pitch * 1.5, -1, 1)
+			end
+		end
+		flyVelocity.Velocity = Vector3.new(move.X, 0, move.Z) * 48 + Vector3.new(0, vertical * 38, 0)
+		if camera then
+			local look = camera.CFrame.LookVector
+			local flatLook = Vector3.new(look.X, 0, look.Z)
+			if flatLook.Magnitude > 0.001 then
+				flyGyro.CFrame = CFrame.lookAt(flyRoot.Position, flyRoot.Position + flatLook.Unit)
+			end
+		end
+	end)
+	if refreshFloatingStates then refreshFloatingStates() end
+	return true
+end
+
+Movement:Section({ Title = "Speed", Icon = "zap" })
+local speedToggle = Movement:Toggle({
 	Title = "Speed",
 	Value = false,
-	Callback = function(state)
-		obscuraQuickSetFeature("Speed", state, "main")
-	end,
+	Callback = setSpeedFeature,
 })
 Movement:Slider({
 	Title = "Speed adjust",
@@ -2557,25 +2669,39 @@ Movement:Slider({
 	end,
 })
 Movement:Section({ Title = "Movement", Icon = "move" })
-obscuraQuickActions["Infinite Jump"] = function(state)
-	setInfiniteJump(state)
-	notify("Jump", state)
-end
-obscuraQuickMainElements["Infinite Jump"] = Movement:Toggle({
+local infiniteJumpToggle = Movement:Toggle({
 	Title = "Infinite Jump",
 	Value = false,
-	Callback = function(state)
-		obscuraQuickSetFeature("Infinite Jump", state, "main")
-	end,
+	Callback = setInfiniteJumpFeature,
 })
 Movement:Section({ Title = "Collision", Icon = "shield" })
-obscuraQuickActions["Noclip"] = SetNoclip
-obscuraQuickMainElements["Noclip"] = Movement:Toggle({
+local noclipToggle = Movement:Toggle({
 	Title = "Noclip",
 	Value = false,
-	Callback = function(state)
-		obscuraQuickSetFeature("Noclip", state, "main")
-	end,
+	Callback = setNoclipFeature,
+})
+local function setFlyFeature(state)
+	state = state == true
+	if state then
+		if not setFly(true) then
+			flyEnabled = false
+			if flyToggle then pcall(function() flyToggle:Set(false, true) end) end
+			persistLastValue["Fly"] = false
+			persistMark()
+			if refreshFloatingStates then refreshFloatingStates() end
+			return
+		end
+	else
+		setFly(false)
+	end
+	if refreshFloatingStates then refreshFloatingStates() end
+end
+
+Movement:Section({ Title = "Flight", Icon = "wind" })
+flyToggle = Movement:Toggle({
+	Title = "Fly",
+	Value = false,
+	Callback = setFlyFeature,
 })
 
 local INVIS_HEIGHT = 380
@@ -2781,15 +2907,8 @@ do
 	end
 end
 
-obscuraQuickActions["Invisible"] = obscuraSetInvisibleWorker
 Invisible:Section({ Title = "Invisible", Icon = "ghost" })
-obscuraQuickMainElements["Invisible"] = Invisible:Toggle({
-	Title = "Invisible",
-	Value = false,
-	Callback = function(value)
-		obscuraQuickSetFeature("Invisible", value, "main")
-	end,
-})
+Invisible:Toggle({ Title = "Invisible", Value = false, Callback = obscuraSetInvisibleWorker })
 
 local stopGraphics
 do
@@ -2890,626 +3009,680 @@ do
 	end
 
 	Graphics:Section({ Title = "Anime", Icon = "palette" })
-	obscuraQuickActions["Anime Graphics"] = function(value)
-		if value then
-			startGraphics()
-		else
-			stopGraphics()
-		end
-	end
-	obscuraQuickActions["Soft Glow"] = function(value)
-		glow = value == true
-		if enabled and bloom then
-			bloom.Enabled = glow
-		end
-	end
-	obscuraQuickMainElements["Anime Graphics"] = Graphics:Toggle({
+	Graphics:Toggle({
 		Title = "Anime Graphics",
 		Value = false,
 		Callback = function(value)
-			obscuraQuickSetFeature("Anime Graphics", value, "main")
+			if value == true then
+				startGraphics()
+			else
+				stopGraphics()
+			end
 		end,
 	})
-	obscuraQuickMainElements["Soft Glow"] = Graphics:Toggle({
+	Graphics:Toggle({
 		Title = "Soft Glow",
 		Value = false,
 		Callback = function(value)
-			obscuraQuickSetFeature("Soft Glow", value, "main")
+			glow = value == true
+			if enabled then
+				bloom.Enabled = glow
+			end
 		end,
 	})
 end
 
-obscuraQuickActions["Hitbox Expander"] = function(value)
-	hitboxEnabled = value == true
-	if not hitboxEnabled then
-		clearHitboxes()
-	end
+
+do
+local floatingEnv = (getgenv and getgenv()) or _G
+if type(floatingEnv.__ObscuraFloatingCleanup) == "function" then
+	pcall(floatingEnv.__ObscuraFloatingCleanup)
 end
-obscuraQuickActions["Hitbox Invisible"] = function(value)
-	hitboxInvisible = value == true
+local floatingGuiRoot = gethui and gethui() or game:GetService("CoreGui")
+local oldFloatingGui = floatingGuiRoot:FindFirstChild("ObscuraFloatingButtons")
+if oldFloatingGui then oldFloatingGui:Destroy() end
+
+local floatingGui = Instance.new("ScreenGui")
+floatingGui.Name = "ObscuraFloatingButtons"
+floatingGui.IgnoreGuiInset = true
+floatingGui.ResetOnSpawn = false
+floatingGui.DisplayOrder = 999
+floatingGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+floatingGui.Parent = floatingGuiRoot
+
+local floatingFeatures = {}
+local floatingById = {}
+local floatingConnections = {}
+
+local function floatingLine(parent, x1, y1, x2, y2, color, thickness, transparency)
+	local delta = Vector2.new(x2 - x1, y2 - y1)
+	local line = Instance.new("Frame")
+	line.AnchorPoint = Vector2.new(0.5, 0.5)
+	line.Position = UDim2.fromOffset((x1 + x2) * 0.5, (y1 + y2) * 0.5)
+	line.Size = UDim2.fromOffset(delta.Magnitude, thickness or 2)
+	line.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+	line.BackgroundColor3 = color
+	line.BackgroundTransparency = transparency or 0
+	line.BorderSizePixel = 0
+	line.ZIndex = parent.ZIndex + 1
+	line.Parent = parent
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = line
+	return line
 end
 
-obscuraQuickSetFeature = function(key, value, source)
-	local apply = obscuraQuickActions[key]
-	if type(apply) ~= "function" then
-		return false
+local function floatingDot(parent, x, y, diameter, color, transparency)
+	local dot = Instance.new("Frame")
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.fromOffset(x, y)
+	dot.Size = UDim2.fromOffset(diameter, diameter)
+	dot.BackgroundColor3 = color
+	dot.BackgroundTransparency = transparency or 0
+	dot.BorderSizePixel = 0
+	dot.ZIndex = parent.ZIndex + 1
+	dot.Parent = parent
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = dot
+	return dot
+end
+
+local function floatingRing(parent, x, y, width, height, color, thickness, transparency, radius)
+	local ring = Instance.new("Frame")
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Position = UDim2.fromOffset(x, y)
+	ring.Size = UDim2.fromOffset(width, height)
+	ring.BackgroundTransparency = 1
+	ring.BorderSizePixel = 0
+	ring.ZIndex = parent.ZIndex + 1
+	ring.Parent = parent
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius or math.floor(math.min(width, height) * 0.22))
+	corner.Parent = ring
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = color
+	stroke.Thickness = thickness or 2
+	stroke.Transparency = transparency or 0
+	stroke.Parent = ring
+	return ring
+end
+
+local function floatingRect(parent, x, y, width, height, color, transparency, radius)
+	local frame = Instance.new("Frame")
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromOffset(x, y)
+	frame.Size = UDim2.fromOffset(width, height)
+	frame.BackgroundColor3 = color
+	frame.BackgroundTransparency = transparency or 0
+	frame.BorderSizePixel = 0
+	frame.ZIndex = parent.ZIndex + 1
+	frame.Parent = parent
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius or 3)
+	corner.Parent = frame
+	return frame
+end
+
+local function drawFloatingArt(parent, kind, accent)
+	local pale = accent:Lerp(Color3.fromRGB(238, 242, 248), 0.32)
+	local soft = accent:Lerp(Color3.fromRGB(255, 255, 255), 0.16)
+	if kind == "Fly" then
+		floatingLine(parent, 11, 35, 24, 27, accent, 2.2, 0.1)
+		floatingLine(parent, 24, 27, 42, 31, pale, 3.2, 0.02)
+		floatingDot(parent, 22, 19, 9, pale)
+		floatingLine(parent, 29, 27, 18, 21, pale, 2.5, 0.03)
+		floatingLine(parent, 35, 29, 47, 20, pale, 2.5, 0.03)
+		floatingLine(parent, 36, 30, 48, 42, pale, 2.5, 0.03)
+		floatingLine(parent, 25, 28, 17, 40, pale, 2.5, 0.03)
+		floatingLine(parent, 10, 17, 19, 17, accent, 1.5, 0.24)
+		floatingLine(parent, 7, 23, 14, 23, accent, 1.5, 0.34)
+		floatingLine(parent, 49, 49, 58, 46, accent, 1.5, 0.3)
+		floatingDot(parent, 53, 14, 4, soft)
+	elseif kind == "Hitbox" then
+		floatingRing(parent, 36, 36, 40, 40, accent, 1.8, 0.12, 5)
+		floatingLine(parent, 15, 22, 15, 15, pale, 2.2)
+		floatingLine(parent, 15, 15, 23, 15, pale, 2.2)
+		floatingLine(parent, 49, 15, 57, 15, pale, 2.2)
+		floatingLine(parent, 57, 15, 57, 23, pale, 2.2)
+		floatingLine(parent, 15, 49, 15, 57, pale, 2.2)
+		floatingLine(parent, 15, 57, 23, 57, pale, 2.2)
+		floatingLine(parent, 49, 57, 57, 57, pale, 2.2)
+		floatingLine(parent, 57, 49, 57, 57, pale, 2.2)
+		floatingDot(parent, 36, 26, 7, pale)
+		floatingLine(parent, 36, 31, 36, 43, pale, 3)
+		floatingLine(parent, 36, 34, 28, 39, pale, 2.2)
+		floatingLine(parent, 36, 34, 44, 39, pale, 2.2)
+		floatingLine(parent, 36, 43, 30, 50, pale, 2.2)
+		floatingLine(parent, 36, 43, 42, 50, pale, 2.2)
+	elseif kind == "Speed" then
+		floatingLine(parent, 9, 22, 25, 22, accent, 2, 0.18)
+		floatingLine(parent, 6, 30, 22, 30, accent, 2, 0.08)
+		floatingLine(parent, 11, 39, 25, 39, accent, 2, 0.18)
+		floatingDot(parent, 43, 19, 8, pale)
+		floatingLine(parent, 41, 25, 33, 38, pale, 3)
+		floatingLine(parent, 35, 31, 47, 32, pale, 2.5)
+		floatingLine(parent, 34, 37, 26, 47, pale, 2.8)
+		floatingLine(parent, 34, 37, 46, 46, pale, 2.8)
+		floatingLine(parent, 24, 38, 16, 44, accent, 1.8, 0.08)
+		floatingLine(parent, 48, 32, 57, 32, soft, 1.6, 0.14)
+	elseif kind == "InfiniteJump" then
+		floatingLine(parent, 36, 9, 36, 20, accent, 2.4)
+		floatingLine(parent, 36, 9, 28, 17, accent, 2.4)
+		floatingLine(parent, 36, 9, 44, 17, accent, 2.4)
+		floatingDot(parent, 36, 28, 8, pale)
+		floatingLine(parent, 36, 33, 36, 45, pale, 3)
+		floatingLine(parent, 36, 36, 24, 31, pale, 2.6)
+		floatingLine(parent, 36, 36, 48, 31, pale, 2.6)
+		floatingLine(parent, 36, 45, 27, 54, pale, 2.7)
+		floatingLine(parent, 36, 45, 45, 54, pale, 2.7)
+		floatingLine(parent, 17, 57, 55, 57, accent, 1.6, 0.25)
+		floatingDot(parent, 18, 49, 3, accent)
+		floatingDot(parent, 54, 47, 3, accent)
+	elseif kind == "Noclip" then
+		floatingRect(parent, 11, 19, 8, 13, accent, 0.1, 2)
+		floatingRect(parent, 11, 35, 8, 13, accent, 0.1, 2)
+		floatingRect(parent, 61, 19, 8, 13, accent, 0.1, 2)
+		floatingRect(parent, 61, 35, 8, 13, accent, 0.1, 2)
+		floatingLine(parent, 19, 25, 25, 25, soft, 1.5, 0.25)
+		floatingLine(parent, 19, 42, 25, 42, soft, 1.5, 0.25)
+		floatingLine(parent, 47, 25, 53, 25, soft, 1.5, 0.25)
+		floatingLine(parent, 47, 42, 53, 42, soft, 1.5, 0.25)
+		floatingDot(parent, 36, 22, 8, pale)
+		floatingLine(parent, 36, 27, 36, 42, pale, 3)
+		floatingLine(parent, 36, 32, 28, 38, pale, 2.3)
+		floatingLine(parent, 36, 32, 44, 38, pale, 2.3)
+		floatingLine(parent, 36, 42, 30, 51, pale, 2.3)
+		floatingLine(parent, 36, 42, 42, 51, pale, 2.3)
+		floatingLine(parent, 23, 57, 49, 57, accent, 1.5, 0.2)
+	elseif kind == "AutoShoot" then
+		floatingRing(parent, 36, 36, 38, 38, accent, 1.7, 0.08, 19)
+		floatingRing(parent, 36, 36, 17, 17, pale, 1.8, 0.04, 9)
+		floatingLine(parent, 36, 10, 36, 22, pale, 2)
+		floatingLine(parent, 36, 50, 36, 62, pale, 2)
+		floatingLine(parent, 10, 36, 22, 36, pale, 2)
+		floatingLine(parent, 50, 36, 62, 36, pale, 2)
+		floatingDot(parent, 36, 36, 4, soft)
+		floatingLine(parent, 47, 24, 56, 15, accent, 2, 0.08)
+		floatingDot(parent, 57, 14, 5, pale)
+	elseif kind == "SilentAim" then
+		floatingLine(parent, 10, 51, 21, 43, accent, 1.8, 0.15)
+		floatingDot(parent, 25, 40, 4, accent)
+		floatingDot(parent, 33, 34, 4, accent)
+		floatingDot(parent, 40, 28, 4, accent)
+		floatingRing(parent, 51, 20, 24, 24, pale, 2, 0.06, 12)
+		floatingRing(parent, 51, 20, 10, 10, accent, 1.8, 0.02, 5)
+		floatingDot(parent, 51, 20, 3, soft)
+		floatingLine(parent, 44, 20, 39, 20, pale, 1.7)
+		floatingLine(parent, 51, 13, 51, 8, pale, 1.7)
+		floatingLine(parent, 12, 57, 24, 57, accent, 1.5, 0.32)
+	elseif kind == "EnemyESP" then
+		floatingLine(parent, 14, 20, 14, 12, pale, 2)
+		floatingLine(parent, 14, 12, 24, 12, pale, 2)
+		floatingLine(parent, 48, 12, 58, 12, pale, 2)
+		floatingLine(parent, 58, 12, 58, 20, pale, 2)
+		floatingLine(parent, 14, 48, 14, 58, pale, 2)
+		floatingLine(parent, 14, 58, 24, 58, pale, 2)
+		floatingLine(parent, 48, 58, 58, 58, pale, 2)
+		floatingLine(parent, 58, 48, 58, 58, pale, 2)
+		floatingRing(parent, 36, 25, 12, 12, accent, 1.7, 0.05, 6)
+		floatingLine(parent, 36, 31, 36, 45, pale, 2.8)
+		floatingLine(parent, 36, 35, 27, 41, pale, 2.2)
+		floatingLine(parent, 36, 35, 45, 41, pale, 2.2)
+		floatingLine(parent, 36, 45, 29, 52, pale, 2.2)
+		floatingLine(parent, 36, 45, 43, 52, pale, 2.2)
+		floatingDot(parent, 53, 24, 4, accent)
 	end
-	local enabled = value == true
-	if obscuraQuickStates[key] ~= enabled then
-		local ok, err = pcall(apply, enabled)
-		if not ok then
-			warn("[Obscura] " .. tostring(key) .. ": " .. tostring(err))
-			return false
+end
+
+local function clampFloatingButton(entry)
+	local camera = workspace.CurrentCamera
+	local viewport = camera and camera.ViewportSize or Vector2.new(800, 600)
+	local halfWidth = entry.Button.Size.X.Offset * 0.5
+	local halfHeight = entry.Button.Size.Y.Offset * 0.5
+	local position = entry.Button.Position
+	local x = position.X.Scale * viewport.X + position.X.Offset
+	local y = position.Y.Scale * viewport.Y + position.Y.Offset
+	x = math.clamp(x, halfWidth + 8, viewport.X - halfWidth - 8)
+	y = math.clamp(y, halfHeight + 8, viewport.Y - halfHeight - 8)
+	entry.Button.Position = UDim2.fromOffset(x, y)
+	entry.Glow.Position = entry.Button.Position
+end
+
+local function refreshFloatingVisuals()
+	for _, entry in ipairs(floatingFeatures) do
+		local active = entry.Config.Getter() == true
+		local accent = entry.Config.Accent
+		entry.Button.BackgroundColor3 = active and accent:Lerp(Color3.fromRGB(18, 22, 29), 0.72) or Color3.fromRGB(18, 21, 28)
+		entry.Button.BackgroundTransparency = active and 0.07 or 0.17
+		entry.Stroke.Color = accent
+		entry.Stroke.Transparency = active and 0.04 or 0.48
+		entry.Stroke.Thickness = active and 2.1 or 1.35
+		entry.Glow.BackgroundColor3 = accent
+		entry.Glow.BackgroundTransparency = active and 0.82 or 0.96
+		entry.Indicator.BackgroundColor3 = active and accent or Color3.fromRGB(84, 91, 101)
+		entry.Gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, active and accent:Lerp(Color3.fromRGB(48, 54, 65), 0.42) or Color3.fromRGB(43, 48, 57)),
+			ColorSequenceKeypoint.new(1, active and Color3.fromRGB(15, 19, 26) or Color3.fromRGB(12, 15, 21))
+		})
+		entry.Gradient.Rotation = active and 125 or 145
+	end
+end
+
+refreshFloatingStates = refreshFloatingVisuals
+
+local function setBoundFloatingToggle(toggle, title, callback, value)
+	value = value == true
+	if toggle then
+		pcall(function()
+			toggle:Set(value, true)
+		end)
+	end
+	persistLastValue[title] = value
+	persistMark()
+	callback(value)
+end
+
+local function registerFloatingFeature(config)
+	local order = #floatingFeatures + 1
+	local column = math.floor((order - 1) / 4)
+	local row = (order - 1) % 4
+	config.Position = {
+		XS = 1,
+		XO = -54 - column * 82,
+		YS = 0,
+		YO = 54 + row * 82
+	}
+	local glow = Instance.new("Frame")
+	glow.Name = "ObscuraGlow_" .. config.Id
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.new(config.Position.XS, config.Position.XO, config.Position.YS, config.Position.YO)
+	glow.Size = UDim2.fromOffset(86, 86)
+	glow.BackgroundColor3 = config.Accent
+	glow.BackgroundTransparency = 0.96
+	glow.BorderSizePixel = 0
+	glow.Visible = false
+	glow.ZIndex = 48
+	glow.Parent = floatingGui
+	local glowCorner = Instance.new("UICorner")
+	glowCorner.CornerRadius = UDim.new(0, 23)
+	glowCorner.Parent = glow
+
+	local button = Instance.new("ImageButton")
+	button.Name = "ObscuraFloating_" .. config.Id
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	button.Position = UDim2.new(config.Position.XS, config.Position.XO, config.Position.YS, config.Position.YO)
+	button.Size = UDim2.fromOffset(72, 72)
+	button.BackgroundColor3 = Color3.fromRGB(18, 21, 28)
+	button.BackgroundTransparency = 0.17
+	button.BorderSizePixel = 0
+	button.AutoButtonColor = false
+	button.Image = ""
+	button.Active = true
+	button.ClipsDescendants = true
+	button.Visible = false
+	button.ZIndex = 50
+	button.Parent = floatingGui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 19)
+	corner.Parent = button
+
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 145
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(43, 48, 57)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 15, 21))
+	})
+	gradient.Parent = button
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = config.Accent
+	stroke.Thickness = 1.35
+	stroke.Transparency = 0.48
+	stroke.Parent = button
+
+	local innerStroke = Instance.new("UIStroke")
+	innerStroke.Color = Color3.fromRGB(255, 255, 255)
+	innerStroke.Thickness = 1
+	innerStroke.Transparency = 0.9
+	innerStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	innerStroke.Parent = button
+
+	local reflection = Instance.new("Frame")
+	reflection.AnchorPoint = Vector2.new(0.5, 0)
+	reflection.Position = UDim2.new(0.5, 0, 0, 4)
+	reflection.Size = UDim2.new(1, -18, 0, 24)
+	reflection.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	reflection.BackgroundTransparency = 0.94
+	reflection.BorderSizePixel = 0
+	reflection.ZIndex = 51
+	reflection.Parent = button
+	local reflectionCorner = Instance.new("UICorner")
+	reflectionCorner.CornerRadius = UDim.new(0, 14)
+	reflectionCorner.Parent = reflection
+	local reflectionGradient = Instance.new("UIGradient")
+	reflectionGradient.Rotation = 90
+	reflectionGradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.28),
+		NumberSequenceKeypoint.new(1, 1)
+	})
+	reflectionGradient.Parent = reflection
+
+	local art = Instance.new("Frame")
+	art.Name = "Artwork"
+	art.BackgroundTransparency = 1
+	art.Size = UDim2.fromScale(1, 1)
+	art.ZIndex = 53
+	art.Parent = button
+	drawFloatingArt(art, config.Art, config.Accent)
+
+	local indicator = Instance.new("Frame")
+	indicator.AnchorPoint = Vector2.new(0.5, 0.5)
+	indicator.Position = UDim2.new(1, -10, 0, 10)
+	indicator.Size = UDim2.fromOffset(7, 7)
+	indicator.BackgroundColor3 = Color3.fromRGB(84, 91, 101)
+	indicator.BorderSizePixel = 0
+	indicator.ZIndex = 56
+	indicator.Parent = button
+	local indicatorCorner = Instance.new("UICorner")
+	indicatorCorner.CornerRadius = UDim.new(1, 0)
+	indicatorCorner.Parent = indicator
+	local indicatorStroke = Instance.new("UIStroke")
+	indicatorStroke.Color = Color3.fromRGB(9, 12, 17)
+	indicatorStroke.Thickness = 1
+	indicatorStroke.Parent = indicator
+
+	local scale = Instance.new("UIScale")
+	scale.Scale = 1
+	scale.Parent = button
+
+	local entry = {
+		Config = config,
+		Button = button,
+		Glow = glow,
+		Stroke = stroke,
+		Gradient = gradient,
+		Indicator = indicator,
+		Scale = scale
+	}
+	floatingFeatures[#floatingFeatures + 1] = entry
+	floatingById[config.Id] = entry
+
+	local dragging = false
+	local dragInput
+	local dragStart
+	local startPosition
+	local moved = false
+	local suppressClick = false
+
+	button.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			moved = false
+			dragStart = input.Position
+			startPosition = button.Position
+			dragInput = input
 		end
-		obscuraQuickStates[key] = enabled
-	end
-	local mainElement = obscuraQuickMainElements[key]
-	if source ~= "main" and mainElement then
-		pcall(function()
-			mainElement:Set(enabled, true)
-		end)
-	end
-	local menuElement = obscuraQuickMenuElements[key]
-	if source ~= "menu" and menuElement then
-		pcall(function()
-			menuElement:Set(enabled, true)
-		end)
-	end
-	local floatingElement = obscuraQuickButtonObjects[key]
-	if floatingElement and floatingElement.SetActive then
-		floatingElement.SetActive(enabled)
-	end
-	return true
-end
+	end)
 
-local obscuraQuickFeatures = {
-	{ Name = "Auto Shoot", Kind = "auto", Color = Color3.fromRGB(255, 112, 102) },
-	{ Name = "Auto Shoot Full", Kind = "full", Color = Color3.fromRGB(255, 78, 112) },
-	{ Name = "Auto Equip", Kind = "equip", Color = Color3.fromRGB(239, 190, 91) },
-	{ Name = "Silent Aim", Kind = "silent", Color = Color3.fromRGB(83, 216, 238) },
-	{ Name = "Silent Aim POV", Kind = "silentpov", Color = Color3.fromRGB(169, 130, 255) },
-	{ Name = "Show POV", Kind = "pov", Color = Color3.fromRGB(91, 161, 255) },
-	{ Name = "Hitbox Expander", Kind = "hitbox", Color = Color3.fromRGB(84, 226, 158) },
-	{ Name = "Hitbox Invisible", Kind = "hiddenhitbox", Color = Color3.fromRGB(177, 223, 104) },
-	{ Name = "Speed", Kind = "speed", Color = Color3.fromRGB(255, 172, 87) },
-	{ Name = "Infinite Jump", Kind = "jump", Color = Color3.fromRGB(160, 139, 255) },
-	{ Name = "Noclip", Kind = "noclip", Color = Color3.fromRGB(77, 211, 202) },
-	{ Name = "Invisible", Kind = "invisible", Color = Color3.fromRGB(193, 151, 255) },
-	{ Name = "Enemy ESP", Kind = "enemy", Color = Color3.fromRGB(249, 110, 139) },
-	{ Name = "3D Box", Kind = "box3d", Color = Color3.fromRGB(102, 177, 255) },
-	{ Name = "Skeleton", Kind = "skeleton", Color = Color3.fromRGB(182, 201, 238) },
-	{ Name = "Teammate ESP", Kind = "team", Color = Color3.fromRGB(106, 229, 167) },
-	{ Name = "Shot Sound", Kind = "sound", Color = Color3.fromRGB(255, 158, 106) },
-	{ Name = "Anime Graphics", Kind = "anime", Color = Color3.fromRGB(238, 142, 208) },
-	{ Name = "Soft Glow", Kind = "glow", Color = Color3.fromRGB(245, 220, 139) },
-}
+	button.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
 
-FloatingControls:Section({ Title = "Floating Controls", Icon = "grid-2x2" })
-FloatingControls:Section({ Title = "Quick Access", Icon = "toggle-right" })
-for _, feature in ipairs(obscuraQuickFeatures) do
-	obscuraQuickStates[feature.Name] = false
-	obscuraQuickMenuElements[feature.Name] = FloatingControls:Toggle({
-		Title = feature.Name,
+	local inputChangedConnection = UserInputService.InputChanged:Connect(function(input)
+		if not dragging then return end
+		if input.UserInputType ~= Enum.UserInputType.MouseMovement and input ~= dragInput then return end
+		local delta = input.Position - dragStart
+		if delta.Magnitude > 7 then
+			moved = true
+		end
+		button.Position = UDim2.new(
+			startPosition.X.Scale,
+			startPosition.X.Offset + delta.X,
+			startPosition.Y.Scale,
+			startPosition.Y.Offset + delta.Y
+		)
+		clampFloatingButton(entry)
+	end)
+	floatingConnections[#floatingConnections + 1] = inputChangedConnection
+
+	local inputEndedConnection = UserInputService.InputEnded:Connect(function(input)
+		if not dragging then return end
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+		dragging = false
+		if moved then
+			clampFloatingButton(entry)
+			config.Position = {
+				XS = button.Position.X.Scale,
+				XO = button.Position.X.Offset,
+				YS = button.Position.Y.Scale,
+				YO = button.Position.Y.Offset
+			}
+			persistMark()
+			suppressClick = true
+			task.delay(0.2, function()
+				suppressClick = false
+				moved = false
+			end)
+		end
+	end)
+	floatingConnections[#floatingConnections + 1] = inputEndedConnection
+
+	button.MouseEnter:Connect(function()
+		if not dragging then
+			TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1.055 }):Play()
+		end
+	end)
+
+	button.MouseLeave:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end)
+
+	button.Activated:Connect(function()
+		if suppressClick or moved then
+			moved = false
+			return
+		end
+		config.Setter(not config.Getter())
+		refreshFloatingVisuals()
+		TweenService:Create(scale, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 0.94 }):Play()
+		task.delay(0.09, function()
+			if scale.Parent then
+				TweenService:Create(scale, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			end
+		end)
+	end)
+
+	Floating:Toggle({
+		Title = "Show " .. config.Label,
 		Value = false,
 		Callback = function(value)
-			obscuraQuickSetFeature(feature.Name, value, "menu")
+			value = value == true
+			if not value and config.Getter() then
+				config.Setter(false)
+			end
+			button.Visible = value
+			glow.Visible = value
+			refreshFloatingVisuals()
 		end,
 	})
+
+	persistRegister("FloatingPosition_" .. config.Id, function()
+		return config.Position
+	end, function(value)
+		if type(value) ~= "table" then return end
+		local xs = tonumber(value.XS)
+		local xo = tonumber(value.XO)
+		local ys = tonumber(value.YS)
+		local yo = tonumber(value.YO)
+		if not xs or not xo or not ys or not yo then return end
+		config.Position = {
+			XS = math.clamp(xs, 0, 1),
+			XO = math.clamp(xo, -4000, 4000),
+			YS = math.clamp(ys, 0, 1),
+			YO = math.clamp(yo, -4000, 4000)
+		}
+		button.Position = UDim2.new(config.Position.XS, config.Position.XO, config.Position.YS, config.Position.YO)
+		clampFloatingButton(entry)
+	end)
+	task.defer(function()
+		if button.Parent then clampFloatingButton(entry) end
+	end)
+	return entry
 end
 
-local obscuraFloatingGui
-local obscuraFloatingConnections = {}
-do
-	local TweenService = game:GetService("TweenService")
-	local viewportCamera = workspace.CurrentCamera
-	local viewport = viewportCamera and viewportCamera.ViewportSize or Vector2.new(1280, 720)
-	local scale = math.clamp(math.min(viewport.X / 1440, viewport.Y / 700), 0.55, 1)
-	local buttonSize = math.floor(88 * scale)
-	local buttonGap = math.max(5, math.floor(9 * scale))
-	local columns = viewport.X < 600 and 3 or 4
-	local rows = math.ceil(#obscuraQuickFeatures / columns)
-	local gridWidth = columns * buttonSize + (columns - 1) * buttonGap
-	local gridHeight = rows * buttonSize + (rows - 1) * buttonGap
-	local startX = math.max(8, viewport.X - gridWidth - math.floor(18 * scale))
-	local startY = math.max(8, math.floor((viewport.Y - gridHeight) / 2))
-	local gray = Color3.fromRGB(92, 100, 118)
-	local root = (gethui and gethui()) or game:GetService("CoreGui")
-	local oldGui = root:FindFirstChild("ObscuraFloatingControls")
-	if oldGui then
-		oldGui:Destroy()
-	end
-	obscuraFloatingGui = Instance.new("ScreenGui")
-	obscuraFloatingGui.Name = "ObscuraFloatingControls"
-	obscuraFloatingGui.IgnoreGuiInset = true
-	obscuraFloatingGui.ResetOnSpawn = false
-	obscuraFloatingGui.DisplayOrder = 9999
-	obscuraFloatingGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	obscuraFloatingGui.Parent = root
-
-	local function obscuraFrame(parent, x, y, w, h, color, transparency, z, radius)
-		local item = Instance.new("Frame")
-		item.Position = UDim2.fromOffset(x, y)
-		item.Size = UDim2.fromOffset(w, h)
-		item.BackgroundColor3 = color
-		item.BackgroundTransparency = transparency or 0
-		item.BorderSizePixel = 0
-		item.ZIndex = z or 102
-		item.Parent = parent
-		if radius then
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0, radius)
-			corner.Parent = item
-		end
-		return item
-	end
-
-	local function obscuraTint(item)
-		item:SetAttribute("ObscuraTint", true)
-		return item
-	end
-
-	local function obscuraLine(parent, x1, y1, x2, y2, color, thickness, z)
-		local dx, dy = x2 - x1, y2 - y1
-		local item = Instance.new("Frame")
-		item.AnchorPoint = Vector2.new(0.5, 0.5)
-		item.Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2)
-		item.Size = UDim2.fromOffset(math.max(1, Vector2.new(dx, dy).Magnitude), thickness or 2)
-		item.Rotation = math.deg(math.atan2(dy, dx))
-		item.BackgroundColor3 = color
-		item.BorderSizePixel = 0
-		item.ZIndex = z or 102
-		item.Parent = parent
-		return obscuraTint(item)
-	end
-
-	local function obscuraDot(parent, x, y, size, color, z)
-		local item = obscuraFrame(parent, x - size / 2, y - size / 2, size, size, color, 0, z or 102, math.ceil(size / 2))
-		return obscuraTint(item)
-	end
-
-	local function obscuraRing(parent, x, y, size, color, thickness, z)
-		local item = Instance.new("Frame")
-		item.AnchorPoint = Vector2.new(0.5, 0.5)
-		item.Position = UDim2.fromOffset(x, y)
-		item.Size = UDim2.fromOffset(size, size)
-		item.BackgroundTransparency = 1
-		item.BorderSizePixel = 0
-		item.ZIndex = z or 102
-		item.Parent = parent
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(1, 0)
-		corner.Parent = item
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = color
-		stroke.Thickness = thickness or 2
-		stroke.Transparency = 0.08
-		stroke.Parent = item
-		obscuraTint(stroke)
-		return item
-	end
-
-	local function obscuraOutline(parent, x, y, w, h, color, thickness, radius, z)
-		local item = Instance.new("Frame")
-		item.Position = UDim2.fromOffset(x, y)
-		item.Size = UDim2.fromOffset(w, h)
-		item.BackgroundTransparency = 1
-		item.BorderSizePixel = 0
-		item.ZIndex = z or 102
-		item.Parent = parent
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, radius or 4)
-		corner.Parent = item
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = color
-		stroke.Thickness = thickness or 2
-		stroke.Transparency = 0.08
-		stroke.Parent = item
-		obscuraTint(stroke)
-		return item
-	end
-
-	local function obscuraText(parent, x, y, w, h, value, color, fontSize, z)
-		local item = Instance.new("TextLabel")
-		item.Position = UDim2.fromOffset(x, y)
-		item.Size = UDim2.fromOffset(w, h)
-		item.BackgroundTransparency = 1
-		item.Text = value
-		item.TextColor3 = color
-		item.TextSize = fontSize or 20
-		item.Font = Enum.Font.GothamBold
-		item.TextScaled = false
-		item.ZIndex = z or 103
-		item.Parent = parent
-		return obscuraTint(item)
-	end
-
-	local function obscuraDrawDesign(parent, kind, color, glyphScale)
-		local s = glyphScale
-		local function ln(a, b, c, d, thickness)
-			return obscuraLine(parent, a * s, b * s, c * s, d * s, color, math.max(1, (thickness or 2) * s), 103)
-		end
-		local function dot(x, y, diameter)
-			return obscuraDot(parent, x * s, y * s, math.max(2, diameter * s), color, 104)
-		end
-		local function ring(x, y, diameter, thickness)
-			return obscuraRing(parent, x * s, y * s, diameter * s, color, math.max(1, thickness * s), 102)
-		end
-		local function outline(x, y, w, h, thickness, radius)
-			return obscuraOutline(parent, x * s, y * s, w * s, h * s, color, math.max(1, thickness * s), radius and radius * s or 4, 102)
-		end
-		local function fill(x, y, w, h, radius)
-			return obscuraTint(obscuraFrame(parent, x * s, y * s, w * s, h * s, color, 0, 103, radius and radius * s or nil))
-		end
-		if kind == "auto" then
-			ring(28, 28, 35, 1.8)
-			ring(28, 28, 17, 1.5)
-			ln(28, 3, 28, 14, 2)
-			ln(28, 42, 28, 53, 2)
-			ln(3, 28, 14, 28, 2)
-			ln(42, 28, 53, 28, 2)
-			ln(40, 9, 29, 23, 3)
-			dot(28, 28, 5)
-			dot(42, 9, 5)
-		elseif kind == "full" then
-			outline(7, 5, 42, 46, 1.6, 8)
-			ln(28, 12, 28, 25, 3)
-			ring(28, 8, 10, 1.8)
-			ln(28, 24, 17, 35, 2.5)
-			ln(28, 24, 39, 35, 2.5)
-			ln(28, 24, 28, 40, 2.5)
-			ln(28, 40, 18, 51, 2.5)
-			ln(28, 40, 38, 51, 2.5)
-			dot(7, 5, 4)
-			dot(49, 5, 4)
-		elseif kind == "equip" then
-			outline(8, 12, 21, 32, 2, 5)
-			outline(27, 7, 21, 32, 2, 5)
-			ln(13, 19, 24, 19, 2)
-			ln(32, 14, 43, 14, 2)
-			ln(33, 35, 43, 35, 2)
-			obscuraText(parent, 11 * s, 36 * s, 38 * s, 21 * s, "↻", color, 20 * s, 105)
-		elseif kind == "silent" then
-			ring(30, 25, 24, 1.8)
-			ln(30, 3, 30, 12, 2)
-			ln(30, 38, 30, 49, 2)
-			ln(8, 25, 17, 25, 2)
-			ln(43, 25, 53, 25, 2)
-			dot(30, 25, 5)
-			dot(8, 45, 4)
-			dot(15, 39, 4)
-			dot(22, 33, 4)
-			ln(9, 44, 21, 34, 1.2)
-		elseif kind == "silentpov" then
-			outline(5, 14, 46, 28, 2, 14)
-			ring(28, 28, 18, 2)
-			dot(28, 28, 7)
-			ln(5, 9, 13, 9, 2)
-			ln(5, 9, 5, 17, 2)
-			ln(51, 39, 51, 47, 2)
-			ln(43, 47, 51, 47, 2)
-		elseif kind == "pov" then
-			ring(28, 28, 39, 1.8)
-			ring(28, 28, 19, 1.6)
-			dot(28, 28, 6)
-			ln(28, 1, 28, 9, 2)
-			ln(28, 47, 28, 55, 2)
-			ln(1, 28, 9, 28, 2)
-			ln(47, 28, 55, 28, 2)
-		elseif kind == "hitbox" then
-			outline(5, 5, 46, 46, 2.1, 3)
-			ln(12, 5, 12, 12, 2)
-			ln(5, 12, 12, 12, 2)
-			ln(44, 5, 44, 12, 2)
-			ln(44, 12, 51, 12, 2)
-			ln(12, 44, 12, 51, 2)
-			ln(5, 44, 12, 44, 2)
-			ln(44, 44, 51, 44, 2)
-			ln(44, 44, 44, 51, 2)
-			ring(28, 17, 10, 1.8)
-			ln(28, 23, 28, 36, 2.5)
-			ln(28, 27, 18, 34, 2)
-			ln(28, 27, 38, 34, 2)
-			ln(28, 36, 20, 46, 2)
-			ln(28, 36, 36, 46, 2)
-		elseif kind == "hiddenhitbox" then
-			outline(7, 7, 42, 42, 1.5, 3)
-			ln(7, 16, 16, 7, 1.5)
-			ln(40, 7, 49, 16, 1.5)
-			ln(7, 40, 16, 49, 1.5)
-			ln(40, 49, 49, 40, 1.5)
-			ring(28, 18, 9, 1.7)
-			ln(28, 23, 28, 39, 2.5)
-			ln(28, 28, 18, 34, 2)
-			ln(28, 28, 38, 34, 2)
-			ln(28, 39, 20, 47, 2)
-			ln(28, 39, 36, 47, 2)
-			dot(12, 28, 3)
-			dot(44, 28, 3)
-		elseif kind == "speed" then
-			ln(3, 16, 20, 16, 3)
-			ln(1, 27, 15, 27, 3)
-			ln(5, 38, 18, 38, 3)
-			ln(23, 37, 35, 29, 4)
-			ln(35, 29, 45, 31, 4)
-			ln(45, 31, 51, 40, 4)
-			ln(22, 39, 33, 42, 3)
-			ln(33, 42, 43, 42, 3)
-			ln(27, 47, 43, 47, 2)
-			dot(47, 22, 4)
-		elseif kind == "jump" then
-			ln(28, 47, 28, 9, 3)
-			ln(28, 9, 18, 20, 3)
-			ln(28, 9, 38, 20, 3)
-			ln(8, 35, 8, 18, 2)
-			ln(8, 18, 3, 24, 2)
-			ln(8, 18, 13, 24, 2)
-			ring(28, 40, 9, 1.5)
-			ln(28, 35, 18, 29, 2)
-			ln(28, 35, 38, 29, 2)
-			ln(28, 40, 21, 51, 2)
-			ln(28, 40, 35, 51, 2)
-		elseif kind == "noclip" then
-			outline(4, 7, 11, 42, 1.8, 2)
-			outline(41, 7, 11, 42, 1.8, 2)
-			ln(20, 28, 36, 28, 2)
-			ln(30, 22, 36, 28, 2)
-			ln(30, 34, 36, 28, 2)
-			ring(28, 16, 8, 1.6)
-			ln(28, 20, 28, 38, 2.4)
-			ln(28, 26, 20, 32, 2)
-			ln(28, 26, 36, 32, 2)
-		elseif kind == "invisible" then
-			ring(28, 19, 13, 1.8)
-			ln(17, 25, 14, 36, 2.5)
-			ln(14, 36, 21, 45, 2.5)
-			ln(21, 45, 35, 45, 2.5)
-			ln(35, 45, 42, 36, 2.5)
-			ln(42, 36, 39, 25, 2.5)
-			ln(21, 46, 24, 50, 2)
-			ln(35, 46, 32, 50, 2)
-			dot(24, 19, 3)
-			dot(32, 19, 3)
-			ln(4, 18, 11, 18, 1.5)
-			ln(45, 18, 52, 18, 1.5)
-		elseif kind == "enemy" then
-			outline(10, 7, 36, 42, 1.8, 3)
-			ln(10, 16, 10, 7, 2)
-			ln(10, 7, 19, 7, 2)
-			ln(46, 16, 46, 7, 2)
-			ln(37, 7, 46, 7, 2)
-			ring(28, 18, 10, 1.8)
-			ln(28, 24, 28, 42, 2.5)
-			ln(28, 29, 19, 35, 2)
-			ln(28, 29, 37, 35, 2)
-			dot(28, 5, 4)
-		elseif kind == "box3d" then
-			ln(10, 16, 28, 6, 2)
-			ln(28, 6, 47, 16, 2)
-			ln(10, 16, 28, 27, 2)
-			ln(47, 16, 28, 27, 2)
-			ln(10, 16, 10, 39, 2)
-			ln(47, 16, 47, 39, 2)
-			ln(28, 27, 28, 50, 2)
-			ln(10, 39, 28, 50, 2)
-			ln(47, 39, 28, 50, 2)
-			ln(10, 16, 28, 16, 1)
-		elseif kind == "skeleton" then
-			ring(28, 8, 9, 1.8)
-			ln(28, 13, 28, 34, 2.4)
-			ln(28, 19, 16, 26, 2)
-			ln(16, 26, 12, 36, 2)
-			ln(28, 19, 40, 26, 2)
-			ln(40, 26, 44, 36, 2)
-			ln(28, 34, 18, 43, 2)
-			ln(18, 43, 15, 52, 2)
-			ln(28, 34, 38, 43, 2)
-			ln(38, 43, 41, 52, 2)
-			dot(28, 19, 3)
-			dot(28, 34, 3)
-		elseif kind == "team" then
-			ring(21, 18, 11, 1.8)
-			ring(37, 20, 9, 1.6)
-			ln(21, 24, 21, 37, 2.5)
-			ln(21, 29, 12, 35, 2)
-			ln(21, 29, 29, 35, 2)
-			ln(37, 25, 37, 37, 2.2)
-			ln(37, 30, 30, 35, 2)
-			ln(37, 30, 45, 35, 2)
-			ln(10, 42, 47, 42, 2)
-			dot(46, 9, 5)
-		elseif kind == "sound" then
-			fill(7, 22, 9, 14, 3)
-			ln(16, 22, 27, 12, 3)
-			ln(16, 36, 27, 46, 3)
-			ln(29, 18, 35, 24, 2)
-			ln(35, 24, 35, 34, 2)
-			ln(35, 34, 29, 40, 2)
-			ln(39, 12, 48, 28, 2)
-			ln(48, 28, 39, 44, 2)
-		elseif kind == "anime" then
-			ln(28, 3, 28, 53, 1.6)
-			ln(3, 28, 53, 28, 1.6)
-			ln(10, 10, 46, 46, 1.6)
-			ln(46, 10, 10, 46, 1.6)
-			ring(28, 28, 19, 1.5)
-			dot(28, 28, 6)
-			dot(10, 9, 4)
-			dot(47, 11, 4)
-			dot(45, 47, 4)
-		elseif kind == "glow" then
-			ring(28, 28, 39, 1.6)
-			ring(28, 28, 25, 1.6)
-			ring(28, 28, 11, 1.8)
-			dot(28, 28, 5)
-			ln(28, 1, 28, 7, 2)
-			ln(28, 49, 28, 55, 2)
-			ln(1, 28, 7, 28, 2)
-			ln(49, 28, 55, 28, 2)
-			ln(9, 9, 14, 14, 1.5)
-			ln(42, 42, 47, 47, 1.5)
+local function setHitboxFloating(value)
+	value = value == true
+	if value then
+		hitboxInvisible = false
+		if hitboxInvisibleToggle then
+			pcall(function() hitboxInvisibleToggle:Set(false, true) end)
+			persistLastValue["Hitbox Invisible"] = false
+			persistMark()
 		end
 	end
+	setBoundFloatingToggle(hitboxToggle, "Hitbox Expander", setHitboxEnabled, value)
+end
 
-	local function obscuraCreateFloatingButton(feature, index)
-		local accent = feature.Color
-		local button = Instance.new("ImageButton")
-		button.Name = "ObscuraQuick_" .. feature.Kind
-		button.Size = UDim2.fromOffset(buttonSize, buttonSize)
-		local column = (index - 1) % columns
-		local rowIndex = math.floor((index - 1) / columns)
-		button.Position = UDim2.fromOffset(startX + column * (buttonSize + buttonGap), startY + rowIndex * (buttonSize + buttonGap))
-		button.BackgroundColor3 = Color3.fromRGB(11, 14, 22)
-		button.BackgroundTransparency = 0.15
-		button.BorderSizePixel = 0
-		button.AutoButtonColor = false
-		button.Active = true
-		button.Selectable = false
-		button.ZIndex = 100
-		button.Parent = obscuraFloatingGui
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, math.floor(buttonSize * 0.31))
-		corner.Parent = button
+local function setAutoShootFloating(value)
+	setBoundFloatingToggle(autoShootToggleExternal, "Auto Shoot", function(enabled)
+		obscuraaimState.AutoShoot = enabled == true
+		if obscuraaimRefreshExternal then obscuraaimRefreshExternal() end
+		if refreshFloatingStates then refreshFloatingStates() end
+	end, value)
+end
 
-		local halo = obscuraFrame(obscuraFloatingGui, button.Position.X.Offset - 4, button.Position.Y.Offset - 4, buttonSize + 8, buttonSize + 8, accent, 0.96, 98, math.floor(buttonSize * 0.38))
-		halo.Name = "ObscuraHalo_" .. feature.Kind
-		local haloCorner = halo:FindFirstChildOfClass("UICorner")
-		if haloCorner then
-			haloCorner.CornerRadius = UDim.new(0, math.floor(buttonSize * 0.38))
-		end
-		halo.ZIndex = 98
-		local haloStroke = Instance.new("UIStroke")
-		haloStroke.Color = accent
-		haloStroke.Thickness = 1
-		haloStroke.Transparency = 0.8
-		haloStroke.Parent = halo
+local function setSilentAimFloating(value)
+	setBoundFloatingToggle(silentAimToggleExternal, "Silent Aim", function(enabled)
+		obscuraaimState.SilentAim = enabled == true
+		if obscuraaimRefreshExternal then obscuraaimRefreshExternal() end
+		if refreshFloatingStates then refreshFloatingStates() end
+	end, value)
+end
 
-		local backgroundGradient = Instance.new("UIGradient")
-		backgroundGradient.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(42, 48, 64)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(7, 9, 16)),
-		})
-		backgroundGradient.Rotation = 115
-		backgroundGradient.Parent = button
+local function setEnemyEspFloating(value)
+	setBoundFloatingToggle(enemyEspToggle, "Enemy ESP", setEnemyEsp, value)
+end
 
-		local border = Instance.new("UIStroke")
-		border.Color = accent
-		border.Thickness = 1.35
-		border.Transparency = 0.5
-		border.Parent = button
+local function setSpeedFloating(value)
+	setBoundFloatingToggle(speedToggle, "Speed", setSpeedFeature, value)
+end
 
-		local shine = obscuraFrame(button, 5, 4, buttonSize - 10, math.max(4, math.floor(buttonSize * 0.22)), Color3.fromRGB(255, 255, 255), 0.92, 101, math.floor(buttonSize * 0.2))
-		local shineGradient = Instance.new("UIGradient")
-		shineGradient.Rotation = 90
-		shineGradient.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1) })
-		shineGradient.Parent = shine
+local function setInfiniteJumpFloating(value)
+	setBoundFloatingToggle(infiniteJumpToggle, "Infinite Jump", setInfiniteJumpFeature, value)
+end
 
-		local canvasSize = math.floor(buttonSize * 0.76)
-		local canvas = Instance.new("Frame")
-		canvas.Name = "Artwork"
-		canvas.AnchorPoint = Vector2.new(0.5, 0.5)
-		canvas.Position = UDim2.fromScale(0.5, 0.5)
-		canvas.Size = UDim2.fromOffset(canvasSize, canvasSize)
-		canvas.BackgroundTransparency = 1
-		canvas.ZIndex = 102
-		canvas.Parent = button
-		obscuraDrawDesign(canvas, feature.Kind, accent, canvasSize / 56)
+local function setNoclipFloating(value)
+	setBoundFloatingToggle(noclipToggle, "Noclip", setNoclipFeature, value)
+end
 
-		local status = obscuraFrame(button, buttonSize - 12, buttonSize - 12, 6, 6, gray, 0.15, 105, 3)
-		local active = false
-		local function setActive(value)
-			active = value == true
-			local tint = active and accent:Lerp(Color3.new(1, 1, 1), 0.12) or accent:Lerp(gray, 0.42)
-			border.Color = active and accent or accent:Lerp(gray, 0.25)
-			border.Transparency = active and 0.06 or 0.48
-			button.BackgroundTransparency = active and 0.04 or 0.15
-			halo.BackgroundColor3 = accent
-			halo.BackgroundTransparency = active and 0.82 or 0.96
-			haloStroke.Transparency = active and 0.3 or 0.84
-			status.BackgroundColor3 = active and accent or Color3.fromRGB(67, 74, 88)
-			status.BackgroundTransparency = active and 0 or 0.1
-			for _, child in ipairs(canvas:GetDescendants()) do
-				if child:GetAttribute("ObscuraTint") then
-					if child:IsA("UIStroke") then
-						child.Color = tint
-						child.Transparency = active and 0.03 or 0.2
-					elseif child:IsA("TextLabel") then
-						child.TextColor3 = tint
-					elseif child:IsA("GuiObject") then
-						child.BackgroundColor3 = tint
-					end
-				end
-			end
-			if active then
-				TweenService:Create(halo, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.78 }):Play()
-			end
-		end
+local function setFlyFloating(value)
+	setBoundFloatingToggle(flyToggle, "Fly", setFlyFeature, value)
+end
 
-		local pressedInput, moveInput, pressPosition, originalPosition, didMove
-		button.InputBegan:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				pressedInput = input
-				pressPosition = input.Position
-				originalPosition = button.Position
-				didMove = false
-			end
-		end)
-		button.InputChanged:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-				moveInput = input
-			end
-		end)
-		local inputChangedConnection = UserInputService.InputChanged:Connect(function(input)
-			if not pressedInput then return end
-			if input == moveInput or input.UserInputType == Enum.UserInputType.MouseMovement then
-				local delta = input.Position - pressPosition
-				if delta.Magnitude > 6 then
-					didMove = true
-				end
-				if didMove then
-					local currentViewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or viewport
-					local x = math.clamp(originalPosition.X.Offset + delta.X, 0, math.max(0, currentViewport.X - buttonSize))
-					local y = math.clamp(originalPosition.Y.Offset + delta.Y, 0, math.max(0, currentViewport.Y - buttonSize))
-					button.Position = UDim2.fromOffset(x, y)
-					halo.Position = UDim2.fromOffset(x - 4, y - 4)
-				end
-			end
-		end)
-		local inputEndedConnection = UserInputService.InputEnded:Connect(function(input)
-			if pressedInput and (input == pressedInput or input.UserInputType == pressedInput.UserInputType) then
-				if not didMove then
-					obscuraQuickSetFeature(feature.Name, not obscuraQuickStates[feature.Name], "floating")
-				end
-				pressedInput = nil
-				moveInput = nil
-			end
-		end)
-		table.insert(obscuraFloatingConnections, inputChangedConnection)
-		table.insert(obscuraFloatingConnections, inputEndedConnection)
-		setActive(false)
-		obscuraQuickButtonObjects[feature.Name] = { SetActive = setActive, Button = button, Halo = halo }
+Floating:Section({ Title = "Floating access", Icon = "layers" })
+
+registerFloatingFeature({
+	Id = "Hitbox",
+	Label = "Hitbox Expander",
+	Art = "Hitbox",
+	Accent = Color3.fromRGB(169, 139, 194),
+	Getter = function() return hitboxEnabled end,
+	Setter = setHitboxFloating
+})
+
+registerFloatingFeature({
+	Id = "Speed",
+	Label = "Speed",
+	Art = "Speed",
+	Accent = Color3.fromRGB(190, 151, 105),
+	Getter = function() return speedEnabled end,
+	Setter = setSpeedFloating
+})
+
+registerFloatingFeature({
+	Id = "InfiniteJump",
+	Label = "Infinite Jump",
+	Art = "InfiniteJump",
+	Accent = Color3.fromRGB(128, 160, 195),
+	Getter = function() return infiniteJumpEnabled end,
+	Setter = setInfiniteJumpFloating
+})
+
+registerFloatingFeature({
+	Id = "Noclip",
+	Label = "Noclip",
+	Art = "Noclip",
+	Accent = Color3.fromRGB(125, 171, 145),
+	Getter = function() return noclipEnabled end,
+	Setter = setNoclipFloating
+})
+
+registerFloatingFeature({
+	Id = "Fly",
+	Label = "Fly",
+	Art = "Fly",
+	Accent = Color3.fromRGB(111, 174, 190),
+	Getter = function() return flyEnabled end,
+	Setter = setFlyFloating
+})
+
+registerFloatingFeature({
+	Id = "AutoShoot",
+	Label = "Auto Shoot",
+	Art = "AutoShoot",
+	Accent = Color3.fromRGB(188, 126, 116),
+	Getter = function() return obscuraaimState.AutoShoot end,
+	Setter = setAutoShootFloating
+})
+
+registerFloatingFeature({
+	Id = "SilentAim",
+	Label = "Silent Aim",
+	Art = "SilentAim",
+	Accent = Color3.fromRGB(130, 151, 194),
+	Getter = function() return obscuraaimState.SilentAim end,
+	Setter = setSilentAimFloating
+})
+
+registerFloatingFeature({
+	Id = "EnemyESP",
+	Label = "Enemy ESP",
+	Art = "EnemyESP",
+	Accent = Color3.fromRGB(165, 173, 119),
+	Getter = getEnemyEsp,
+	Setter = setEnemyEspFloating
+})
+
+refreshFloatingVisuals()
+
+floatingCleanup = function()
+	for _, connection in ipairs(floatingConnections) do
+		if connection.Connected then connection:Disconnect() end
 	end
-
-	for index, feature in ipairs(obscuraQuickFeatures) do
-		obscuraCreateFloatingButton(feature, index)
+	table.clear(floatingConnections)
+	if flyJumpConnection then
+		flyJumpConnection:Disconnect()
+		flyJumpConnection = nil
 	end
-
-	if viewportCamera then
-		local viewportConnection = viewportCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-			local currentViewport = viewportCamera.ViewportSize
-			for _, entry in pairs(obscuraQuickButtonObjects) do
-				local button = entry.Button
-				if button and button.Parent then
-					local x = math.clamp(button.Position.X.Offset, 0, math.max(0, currentViewport.X - buttonSize))
-					local y = math.clamp(button.Position.Y.Offset, 0, math.max(0, currentViewport.Y - buttonSize))
-					button.Position = UDim2.fromOffset(x, y)
-					if entry.Halo and entry.Halo.Parent then
-						entry.Halo.Position = UDim2.fromOffset(x - 4, y - 4)
-					end
-				end
-			end
-		end)
-		table.insert(obscuraFloatingConnections, viewportConnection)
+	setHitboxFloating(false)
+	setSpeedFloating(false)
+	setInfiniteJumpFloating(false)
+	setNoclipFloating(false)
+	setFlyFloating(false)
+	setAutoShootFloating(false)
+	setSilentAimFloating(false)
+	setEnemyEspFloating(false)
+	if floatingGui and floatingGui.Parent then
+		floatingGui:Destroy()
 	end
+	if floatingEnv.__ObscuraFloatingCleanup == floatingCleanup then
+		floatingEnv.__ObscuraFloatingCleanup = nil
+	end
+end
+floatingEnv.__ObscuraFloatingCleanup = floatingCleanup
 end
 
 task.spawn(function()
@@ -3517,17 +3690,7 @@ task.spawn(function()
 		updateHitboxes()
 		task.wait(0.2)
 	end
-	for key, enabled in pairs(obscuraQuickStates) do
-		if enabled then
-			obscuraQuickSetFeature(key, false, "cleanup")
-		end
-	end
-	for _, connection in ipairs(obscuraFloatingConnections) do
-		pcall(function() connection:Disconnect() end)
-	end
-	if obscuraFloatingGui then
-		obscuraFloatingGui:Destroy()
-	end
+	floatingCleanup()
 	obscuraSetInvisibleWorker(false)
 	clearHitboxes()
 	Session.StopAim()
@@ -3556,6 +3719,24 @@ task.spawn(function()
 end)
 
 task.spawn(function()
+    local resetOnLaunch = {
+    ["Hitbox Expander"] = true,
+    ["Hitbox Invisible"] = true,
+    ["Auto Shoot"] = true,
+    ["Auto Shoot Full"] = true,
+    ["Auto Equip"] = true,
+    ["Silent Aim"] = true,
+    ["Silent Aim POV"] = true,
+    ["Show POV"] = true,
+    ["Enemy ESP"] = true,
+    ["3D Box"] = true,
+    ["Skeleton"] = true,
+    ["Teammate ESP"] = true,
+    ["Speed"] = true,
+    ["Infinite Jump"] = true,
+    ["Noclip"] = true,
+    ["Fly"] = true
+}
     task.wait(0.5)
     local data = Persist.Data
     Persist.Loading = true
@@ -3563,7 +3744,7 @@ task.spawn(function()
         for _, key in ipairs(Persist.Order) do
             local item = Persist.Items[key]
             local value = data.Values[key]
-            if item and value ~= nil then
+            if item and value ~= nil and not resetOnLaunch[key] then
                 pcall(item.Set, value)
             end
         end
