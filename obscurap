@@ -3299,15 +3299,15 @@ local function registerFloatingFeature(config)
 	local row = (order - 1) % 4
 	config.Position = {
 		XS = 1,
-		XO = -44 - column * 68,
+		XO = -48 - column * 76,
 		YS = 0,
-		YO = 44 + row * 68
+		YO = 48 + row * 76
 	}
 	local glow = Instance.new("Frame")
 	glow.Name = "ObscuraGlow_" .. config.Id
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
 	glow.Position = UDim2.new(config.Position.XS, config.Position.XO, config.Position.YS, config.Position.YO)
-	glow.Size = UDim2.fromOffset(70, 70)
+	glow.Size = UDim2.fromOffset(78, 78)
 	glow.BackgroundColor3 = config.Accent
 	glow.BackgroundTransparency = 0.96
 	glow.BorderSizePixel = 0
@@ -3315,14 +3315,14 @@ local function registerFloatingFeature(config)
 	glow.ZIndex = 48
 	glow.Parent = floatingGui
 	local glowCorner = Instance.new("UICorner")
-	glowCorner.CornerRadius = UDim.new(0, 19)
+	glowCorner.CornerRadius = UDim.new(0, 20)
 	glowCorner.Parent = glow
 
 	local button = Instance.new("ImageButton")
 	button.Name = "ObscuraFloating_" .. config.Id
 	button.AnchorPoint = Vector2.new(0.5, 0.5)
 	button.Position = UDim2.new(config.Position.XS, config.Position.XO, config.Position.YS, config.Position.YO)
-	button.Size = UDim2.fromOffset(58, 58)
+	button.Size = UDim2.fromOffset(64, 64)
 	button.BackgroundColor3 = Color3.fromRGB(18, 21, 28)
 	button.BackgroundTransparency = floatingTransparency
 	button.BorderSizePixel = 0
@@ -3334,7 +3334,7 @@ local function registerFloatingFeature(config)
 	button.ZIndex = 50
 	button.Parent = floatingGui
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 16)
+	corner.CornerRadius = UDim.new(0, 17)
 	corner.Parent = button
 
 	local gradient = Instance.new("UIGradient")
@@ -3361,7 +3361,7 @@ local function registerFloatingFeature(config)
 	local reflection = Instance.new("Frame")
 	reflection.AnchorPoint = Vector2.new(0.5, 0)
 	reflection.Position = UDim2.new(0.5, 0, 0, 4)
-	reflection.Size = UDim2.new(1, -14, 0, 19)
+	reflection.Size = UDim2.new(1, -16, 0, 21)
 	reflection.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	reflection.BackgroundTransparency = 0.94
 	reflection.BorderSizePixel = 0
@@ -3386,7 +3386,7 @@ local function registerFloatingFeature(config)
 			iconImage.Name = "FootagesusIcon"
 			iconImage.AnchorPoint = Vector2.new(0.5, 0.5)
 			iconImage.Position = UDim2.fromScale(0.5, 0.5)
-			iconImage.Size = UDim2.fromOffset(28, 28)
+			iconImage.Size = UDim2.fromOffset(31, 31)
 			iconImage.BackgroundTransparency = 1
 			iconImage.Image = tostring(iconAsset)
 			iconImage.ImageColor3 = Color3.fromRGB(205, 214, 228)
@@ -3407,8 +3407,8 @@ local function registerFloatingFeature(config)
 
 	local indicator = Instance.new("Frame")
 	indicator.AnchorPoint = Vector2.new(0.5, 0.5)
-	indicator.Position = UDim2.new(1, -8, 0, 8)
-	indicator.Size = UDim2.fromOffset(6, 6)
+	indicator.Position = UDim2.new(1, -9, 0, 9)
+	indicator.Size = UDim2.fromOffset(7, 7)
 	indicator.BackgroundColor3 = Color3.fromRGB(84, 91, 101)
 	indicator.BorderSizePixel = 0
 	indicator.ZIndex = 56
