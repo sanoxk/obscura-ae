@@ -3053,6 +3053,11 @@ floatingGui.Parent = floatingGuiRoot
 local floatingFeatures = {}
 local floatingById = {}
 local floatingConnections = {}
+local FloatingIcons
+pcall(function()
+	FloatingIcons = loadstring(game:HttpGet("https://raw.githubusercontent.com/Footagesus/Icons/main/Main-v2.lua"))()
+	FloatingIcons.SetIconsType("lucide")
+end)
 
 local function floatingLine(parent, x1, y1, x2, y2, color, thickness, transparency)
 	local delta = Vector2.new(x2 - x1, y2 - y1)
@@ -3261,6 +3266,9 @@ local function refreshFloatingVisuals()
 		entry.Glow.BackgroundColor3 = accent
 		entry.Glow.BackgroundTransparency = active and 0.82 or 0.96
 		entry.Indicator.BackgroundColor3 = active and accent or Color3.fromRGB(84, 91, 101)
+		if entry.Icon then
+			entry.Icon.ImageColor3 = active and accent:Lerp(Color3.fromRGB(255, 255, 255), 0.2) or Color3.fromRGB(205, 214, 228)
+		end
 		entry.Gradient.Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, active and accent:Lerp(Color3.fromRGB(48, 54, 65), 0.42) or Color3.fromRGB(43, 48, 57)),
 			ColorSequenceKeypoint.new(1, active and Color3.fromRGB(15, 19, 26) or Color3.fromRGB(12, 15, 21))
@@ -3368,13 +3376,32 @@ local function registerFloatingFeature(config)
 	})
 	reflectionGradient.Parent = reflection
 
-	local art = Instance.new("Frame")
-	art.Name = "Artwork"
-	art.BackgroundTransparency = 1
-	art.Size = UDim2.fromScale(1, 1)
-	art.ZIndex = 53
-	art.Parent = button
-	drawFloatingArt(art, config.Art, config.Accent)
+	local iconImage
+	if config.Icon and FloatingIcons then
+		local iconOk, iconAsset = pcall(FloatingIcons.GetIcon, config.Icon)
+		if iconOk and iconAsset then
+			iconImage = Instance.new("ImageLabel")
+			iconImage.Name = "FootagesusIcon"
+			iconImage.AnchorPoint = Vector2.new(0.5, 0.5)
+			iconImage.Position = UDim2.fromScale(0.5, 0.5)
+			iconImage.Size = UDim2.fromOffset(34, 34)
+			iconImage.BackgroundTransparency = 1
+			iconImage.Image = tostring(iconAsset)
+			iconImage.ImageColor3 = Color3.fromRGB(205, 214, 228)
+			iconImage.ScaleType = Enum.ScaleType.Fit
+			iconImage.ZIndex = 54
+			iconImage.Parent = button
+		end
+	end
+	if not iconImage then
+		local art = Instance.new("Frame")
+		art.Name = "Artwork"
+		art.BackgroundTransparency = 1
+		art.Size = UDim2.fromScale(1, 1)
+		art.ZIndex = 53
+		art.Parent = button
+		drawFloatingArt(art, config.Art, config.Accent)
+	end
 
 	local indicator = Instance.new("Frame")
 	indicator.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -3401,6 +3428,7 @@ local function registerFloatingFeature(config)
 		Button = button,
 		Glow = glow,
 		Stroke = stroke,
+		Icon = iconImage,
 		Gradient = gradient,
 		Indicator = indicator,
 		Scale = scale
@@ -3597,6 +3625,7 @@ registerFloatingFeature({
 	Id = "Speed",
 	Label = "Speed",
 	Art = "Speed",
+	Icon = "zap",
 	Accent = Color3.fromRGB(190, 151, 105),
 	Getter = function() return speedEnabled end,
 	Setter = setSpeedFloating
@@ -3606,6 +3635,7 @@ registerFloatingFeature({
 	Id = "InfiniteJump",
 	Label = "Infinite Jump",
 	Art = "InfiniteJump",
+	Icon = "arrow-up",
 	Accent = Color3.fromRGB(128, 160, 195),
 	Getter = function() return infiniteJumpEnabled end,
 	Setter = setInfiniteJumpFloating
@@ -3615,6 +3645,7 @@ registerFloatingFeature({
 	Id = "Noclip",
 	Label = "Noclip",
 	Art = "Noclip",
+	Icon = "ghost",
 	Accent = Color3.fromRGB(125, 171, 145),
 	Getter = function() return noclipEnabled end,
 	Setter = setNoclipFloating
@@ -3624,6 +3655,7 @@ registerFloatingFeature({
 	Id = "Fly",
 	Label = "Fly",
 	Art = "Fly",
+	Icon = "plane",
 	Accent = Color3.fromRGB(111, 174, 190),
 	Getter = function() return flyEnabled end,
 	Setter = setFlyFloating
